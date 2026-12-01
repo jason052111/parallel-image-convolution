@@ -1,0 +1,42 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+namespace convolution {
+
+// Row-major float pixels. Input/output buffers must not alias.
+struct Image {
+    int width;
+    int height;
+    std::vector<float> pixels;
+
+    Image(int width, int height);
+};
+
+struct GaussianKernel {
+    int size;
+    float sigma;
+    std::vector<float> weights;
+};
+
+struct ErrorMetrics {
+    double max_absolute;
+    double relative_l2;
+};
+
+// sigma=0 selects size/6, matching the proposal.
+GaussianKernel make_gaussian_kernel(int size, float sigma = 0.0F);
+Image make_test_image(int width, int height);
+
+// Shared contract for future OpenMP/CUDA front ends:
+// float32, direct 2D convolution, clamp-to-edge, same output dimensions.
+// Allocate output before timing. This function does not allocate memory.
+void convolve_serial(const Image& input, const GaussianKernel& kernel,
+                     Image& output);
+
+// Reject shape mismatches and non-finite values instead of hiding bad output.
+ErrorMetrics compare_images(const Image& reference, const Image& actual);
+void write_pgm(const Image& image, const std::string& path);
+
+}  // namespace convolution

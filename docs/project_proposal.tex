@@ -1,0 +1,249 @@
+% !TeX program = xelatex
+% Standalone ACM Sigconf proposal. Compile twice with XeLaTeX.
+% All references and the architecture diagram are embedded in this file.
+% nonacm suppresses publisher metadata for this course assignment.
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage[UTF8,fontset=none,scheme=plain]{ctex}
+% TeX Live's AR PL Mingti2L Big5 covers Traditional Chinese without OS fonts.
+% scheme=plain preserves the ACM document's type sizes and heading setup.
+\setCJKmainfont{bsmi00lp.ttf}[AutoFakeBold=2]
+\setCJKsansfont{bsmi00lp.ttf}[AutoFakeBold=2]
+\setCJKmonofont{bsmi00lp.ttf}[AutoFakeBold=2]
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{tabularx}
+
+\settopmatter{printacmref=false,printfolios=true,authorsperrow=3}
+\renewcommand{\refname}{References（參考文獻）}
+\newcommand{\OMP}{\texttt{OpenMP}}
+\newcommand{\CUDA}{\texttt{CUDA}}
+\newcommand{\CPU}{\texttt{CPU}}
+\newcommand{\GPU}{\texttt{GPU}}
+\newcommand{\Shared}{\texttt{shared memory}}
+
+\title{基於 OpenMP 與 CUDA 的平行影像卷積效能分析}
+\subtitle{以高斯模糊為案例之專題計畫書}
+
+\author{楊承恩（314551147）}
+\author{劉昱萱（314551156）}
+\author{張介遠（314560023）}
+\renewcommand{\shortauthors}{楊承恩、劉昱萱與張介遠}
+
+\begin{document}
+
+\begin{abstract}
+影像卷積是影像平滑與特徵擷取的重要運算，其直接實作的計算量會隨影像解析度與濾波器尺寸增加。本專題以高斯模糊為應用，使用 C/C++ 建立單執行緒 CPU 基準版本，並分別以 OpenMP 與 CUDA 實作 CPU 多核心及 GPU 平行版本，進一步評估 CUDA shared memory 分塊最佳化的效果。實驗將控制輸入、資料型別、邊界處理及演算法，分析影像尺寸、濾波器尺寸與 CPU 執行緒數對執行時間、加速比及平行效率的影響。GPU 端另分別量測純計算時間與包含主機及裝置資料傳輸的處理時間，以辨識各實作的效能瓶頸與適用工作量。預期成果為可重現的實作、正確性驗證及效能分析，作為選擇 CPU 或 GPU 執行影像卷積的依據。
+\end{abstract}
+
+\keywords{影像卷積、高斯模糊、OpenMP、CUDA、平行運算、效能分析}
+\maketitle
+
+% The following numbered headings match the instructor's ten requirements.
+\section{Title}
+
+基於 OpenMP 與 CUDA 的平行影像卷積效能分析：以高斯模糊為案例。
+
+\section{The participant(s)}
+
+\begin{center}
+ \begin{tabular}{ll}
+  \toprule
+  姓名 & 學號 \\
+  \midrule
+  楊承恩 & 314551147 \\
+  劉昱萱 & 314551156 \\
+  張介遠 & 314560023 \\
+  \bottomrule
+ \end{tabular}
+\end{center}
+
+\section{Introduction/motivation}
+
+高斯模糊是影像處理中常見的平滑操作，可作為後續特徵擷取與影像分析的前處理。它透過濾波器對鄰近像素進行加權運算；當影像解析度或濾波器尺寸增加時，直接二維卷積需要執行大量重複的乘加運算。由於各輸出像素可在輸入固定時獨立計算，這類工作適合研究資料平行化。
+
+OpenMP 可將工作分配至 CPU 多核心，CUDA 則可將大量像素運算映射至 GPU 執行緒。然而，平行版本的效益也會受到執行緒管理、記憶體存取、同步與資料傳輸成本影響。Park 等人指出，不同影像處理演算法的 GPU 加速效果差異顯著，效能分析需考慮演算法與記憶體行為\cite{park2011}。因此，本專題希望在相同演算法與資料條件下，回答影像卷積何時適合 CPU 多核心、何時適合 GPU，以及記憶體最佳化能帶來何種影響。
+
+\section{Statement of the problem}
+
+\subsection{選定應用與計算問題}
+
+本專題選擇高斯模糊，因其具有明確的二維卷積結構，容易檢查輸出正確性，且可透過影像與濾波器尺寸調整工作量。Ibrahim 等人已針對不同影像解析度與高斯濾波器尺寸比較 CPU 與 GPU，可作為實驗規劃的參考\cite{ibrahim2021}。
+
+令輸入灰階影像為 $I$，大小為 $H\times W$，濾波器大小為奇數 $k\times k$，$r=(k-1)/2$。高斯權重定義為
+\begin{equation}
+ G(u,v)=C\exp\!\left(-\frac{u^2+v^2}{2\sigma^2}\right),
+ \qquad -r\leq u,v\leq r,
+\end{equation}
+其中 $C$ 使所有權重總和為 $1$，實驗統一採用 $\sigma=k/6$。輸出為
+\begin{equation}
+ O(x,y)=\sum_{u=-r}^{r}\sum_{v=-r}^{r}
+ G(u,v)I_{\mathrm{ext}}(x-u,y-v),
+\end{equation}
+其中 $I_{\mathrm{ext}}$ 將超出影像範圍的座標截至最近的有效邊界。所有版本皆輸出與輸入相同尺寸的影像，直接卷積的計算複雜度為 $O(HWk^2)$。
+
+本研究以像素正規化至 $[0,1]$ 的灰階影像及單精度浮點數為主要設定。所有版本共用預先建立的濾波器與相同邊界規則，並採直接二維卷積，以控制演算法差異。高斯濾波的可分離實作與 FFT 卷積列為後續延伸，主要實驗聚焦於平行化及記憶體配置的影響。
+
+\subsection{研究問題}
+
+本專題將探討下列問題：
+\begin{enumerate}
+ \item 在不同影像與濾波器尺寸下，OpenMP 與 CUDA 相對單執行緒版本的加速效果如何？
+ \item 增加 OpenMP 執行緒數時，效能如何擴展，何時出現效益遞減？
+ \item 納入 CPU/GPU 資料傳輸後，CUDA 相對 OpenMP 的效能優勢是否改變？
+ \item CUDA 使用 shared memory 分塊後，額外載入與同步成本是否能由資料重用效益抵銷？
+\end{enumerate}
+
+\section{Proposed approaches}
+
+\subsection{元件功能與資料流程}
+
+系統架構如圖~\ref{fig:architecture}。輸入模組負責讀取灰階影像，並依指定尺寸產生可重現的測試資料；資料準備模組完成正規化、高斯權重建立與輸出緩衝區配置。四種實作接收相同輸入及參數，分別產生輸出與計時紀錄。驗證模組以單執行緒結果為基準，檢查平行版本的誤差；分析模組彙整有效的量測結果，輸出表格與效能圖。
+
+\begin{figure}[t]
+ \centering
+ \begin{tikzpicture}[
+   font=\small,
+   node distance=4mm,
+   stage/.style={draw,rounded corners,align=center,
+     text width=6.8cm,inner sep=4pt},
+   impl/.style={draw,rounded corners,align=center,
+     text width=3.1cm,inner sep=4pt},
+   flow/.style={-{Latex[length=1.7mm]},thick}
+ ]
+  \node[stage] (input) {輸入影像與實驗參數\\影像尺寸、濾波器尺寸、執行緒數};
+  \node[stage,below=of input] (prepare) {共同資料準備\\正規化、權重建立、緩衝區配置};
+  \node[impl,below=8mm of prepare.south west,anchor=north west] (serial)
+    {單執行緒 CPU\\正確性與效能基準};
+  \node[impl,below=8mm of prepare.south east,anchor=north east] (omp)
+    {OpenMP CPU\\多核心迴圈平行化};
+  \node[impl,below=of serial] (naive)
+    {基本 CUDA GPU\\global memory};
+  \node[impl,below=of omp] (tiled)
+    {分塊 CUDA GPU\\shared memory};
+  \node[stage,below=8mm of naive.south west,anchor=north west] (verify)
+    {結果驗證與計時紀錄\\輸出誤差、CPU 時間、GPU 計算與傳輸時間};
+  \node[stage,below=of verify] (analysis)
+    {效能分析與圖表\\加速比、平行效率、吞吐量、適用工作量};
+  \draw[flow] (input) -- (prepare);
+  \coordinate (branch) at ([yshift=-4mm]prepare.south);
+  \draw[flow] (prepare.south) -- (branch) -| (serial.north);
+  \draw[flow] (branch) -| (omp.north);
+  \draw[flow] (prepare.west) -- ++(-3mm,0) |- (naive.west);
+  \draw[flow] (prepare.east) -- ++(3mm,0) |- (tiled.east);
+  \draw[flow] (serial.east) -- ++(1.2mm,0) |- (verify.north);
+  \draw[flow] (omp.west) -- ++(-1.2mm,0) |- (verify.north);
+  \draw[flow] (naive.south) -- ++(0,-4mm) -| (verify.north);
+  \draw[flow] (tiled.south) -- ++(0,-4mm) -| (verify.north);
+  \draw[flow] (verify) -- (analysis);
+ \end{tikzpicture}
+ \caption{系統架構與共同實驗流程。四種卷積實作為替代執行路徑，分別執行並量測；CPU 與 GPU 不共同分攤同一次卷積。}
+ \label{fig:architecture}
+\end{figure}
+
+\subsection{四種卷積實作}
+
+\textbf{單執行緒 CPU：}以 C/C++ 迴圈計算每個輸出像素，作為正確性及加速比基準。輸入與輸出使用不同緩衝區，以避免已更新的像素影響後續計算。
+
+\textbf{OpenMP CPU：}以 \texttt{parallel for} 將影像列分配至不同執行緒，採 \texttt{schedule(static)}，讓各執行緒寫入互不重疊的輸出區域。固定工作量下改變執行緒數，觀察強擴展性及平行效率。
+
+\textbf{基本 CUDA GPU：}使用二維 grid 與 thread block，原則上由每個有效執行緒計算一個輸出像素。輸入由 global memory 讀取，濾波器使用唯讀係數緩衝區；以此作為 GPU 最佳化前的基準。
+
+\textbf{分塊 CUDA GPU：}由同一個 block 的執行緒合作，將輸出分塊所需的輸入及周圍 halo 載入 shared memory，同步後重用資料計算輸出。兩種 CUDA 版本使用相同的濾波器儲存方式，以隔離輸入分塊的影響。將測試 $16\times16$ 與 $32\times8$ 等 block 設定，並檢查 halo 大小及裝置 shared memory 限制。
+
+\subsection{實驗規劃與公平性控制}
+
+預計測試 $256^2$、$512^2$、$1024^2$、$2048^2$ 與 $4096^2$ 像素影像，搭配 $3\times3$、$7\times7$、$15\times15$ 與 $31\times31$ 濾波器。OpenMP 以 $1,2,4,\ldots$ 個執行緒及實際可用的實體核心數為主要測點，避免超額配置；是否使用 SMT 將另行標示。
+
+正式實驗前將記錄 CPU 型號、實體核心數、記憶體容量、GPU 型號與顯示記憶體、作業系統、編譯器、CUDA 及驅動版本。CPU 各版本採相同編譯器與最佳化設定，記錄自動向量化及浮點運算選項。測試在相同機器與一致執行條件下完成，影像讀取、縮放、權重生成及檔案輸出不納入核心處理計時。
+
+每個設定先執行至少三次暖機，再重複量測三十次，報告中位數與四分位距。裝置初始化、編譯及緩衝區配置在重複量測前完成，另記錄啟動成本，避免與穩態結果混合。不同 CUDA block 設定將個別報告，保留原始量測紀錄。
+
+計時分成以下層次：
+\begin{itemize}
+ \item \textbf{CPU 處理時間：}以主機計時器包住完整卷積呼叫，OpenMP 包含該次平行區域與同步成本。
+ \item \textbf{GPU 計算時間：}使用 CUDA events 量測裝置端卷積 kernel，確保執行完成後取得時間。
+ \item \textbf{GPU 含傳輸處理時間：}以主機計時器量測 H2D 傳輸、kernel 執行、D2H 傳輸及完成同步，與 CPU 處理時間比較；H2D 與 D2H 分項也將記錄。
+\end{itemize}
+
+所有平行版本皆與 CPU 基準輸出比較，記錄最大絕對誤差及相對 $L_2$ 誤差。對 $[0,1]$ 輸出以最大絕對誤差 $10^{-4}$ 為初始驗證門檻；超過時先檢查邊界、索引及浮點累加差異，再進行效能分析，並保存原始浮點輸出供重現。
+
+令 $T_{\mathrm{seq}}$ 為 CPU 單執行緒時間，$T_p$ 為使用 $p$ 個 CPU 執行緒的時間，加速比及 OpenMP 平行效率分別為
+\begin{equation}
+ S_p=\frac{T_{\mathrm{seq}}}{T_p},\qquad E_p=\frac{S_p}{p}.
+\end{equation}
+GPU 將分別以計算時間與含傳輸處理時間計算加速比，並直接比較 GPU 含傳輸時間與 OpenMP 時間。吞吐量定義為 $HW/T$，以每秒百萬像素表示。效能結論將限於本研究的硬體、實作及測試範圍。
+
+\section{Language selection}
+
+本專題使用 C/C++ 作為共同主程式語言，便於控制資料型別、連續記憶體配置與計時範圍，並減少跨語言執行成本對比較的影響。OpenMP 以迴圈指示語法實現 CPU 共享記憶體平行化，適合分配獨立的輸出列，也方便控制執行緒數。
+
+GPU 端使用 CUDA C/C++，其 grid、block 與 thread 模型可對應二維像素運算，並可明確管理 global memory、shared memory 與裝置同步。此選擇也使本專題能直接比較同一份資料在 CPU 與 NVIDIA GPU 上的執行方式。若使用 Python，僅用於彙整量測紀錄與繪圖。
+
+\section{Related work}
+
+\textbf{影像處理的 GPU 效能評估。}Park 等人\cite{park2011}使用 CUDA 實作立體匹配、線性特徵擷取、JPEG2000 編碼及非寫實繪製，並與 OpenMP CPU 版本比較。該研究從運算與記憶體特性分析不同加速效果，也將主機與裝置間的資料傳輸納入效能考量。本專題將參考其分析觀點，聚焦於同一個卷積演算法，控制工作量以辨識瓶頸。
+
+\textbf{高斯模糊的平行實作。}Ibrahim 等人\cite{ibrahim2021}在 Google Colaboratory 上，使用 Python pymp 與 PyCUDA 比較多核心 CPU 和 GPU 的高斯模糊，測試不同影像及濾波器尺寸。pymp 提供 OpenMP-like 功能，其 CPU 實作與 C/C++ OpenMP 並不相同。該研究亦將傳輸時間分析列為未來工作。本專題將使用 C/C++ CPU 基準與 OpenMP，並明確拆分 GPU 計算及含傳輸處理時間，以提高比較的可解釋性。
+
+\textbf{OpenMP 與 CUDA 卷積加速。}Hartung 等人\cite{hartung2012}針對天文影像中隨位置變化的卷積核，建立 ANSI-C、OpenMP 與 CUDA 實作，討論不同影像尺寸與 GPU 最佳化。該工作的每像素卷積核生成使其計算負擔與固定高斯卷積不同。本專題將參考其平行化與比較流程，採固定高斯權重，研究執行緒數、工作量與分塊記憶體配置的影響。
+
+\section{Statement of expected results}
+
+本專題預計完成四種可重現的卷積實作、共同測試流程及正確性檢查，並交付包含原始時間紀錄、實驗環境與執行方式的程式專案。分析結果將以執行時間曲線、加速比圖、OpenMP 平行效率圖，以及 GPU 計算和傳輸時間分解呈現。
+
+預期較大的工作量有利於攤平平行化成本，但 OpenMP 的擴展性可能受到記憶體頻寬限制；CUDA 的純計算優勢亦可能因資料傳輸而縮小。shared memory 能否改善效能，則需考慮資料重用、halo 載入及同步成本。上述皆為待驗證假設，實際加速倍數與 CPU/GPU 的效能交會點將由量測決定；若測試範圍未出現交會點，也將如實說明。
+
+預期貢獻在於提供同一演算法、相同輸入與明確計時範圍下的系統性比較，整理各實作的適用條件，而非預先假定 GPU 在所有設定下皆具優勢。
+
+\section{A timetable}
+
+表~\ref{tab:schedule}以六週為相對時程，實際起訖日期依課程繳交期限調整。三位組員將共同確認介面、驗證結果與彙整報告，確保各版本使用相同輸入及實驗設定。
+
+\begin{table}[t]
+ \caption{六週工作規劃與可檢查成果}
+ \label{tab:schedule}
+ \centering
+ \small
+ \begin{tabularx}{\columnwidth}{@{}p{0.12\columnwidth}XX@{}}
+  \toprule
+  時間 & 主要工作 & 預計完成成果 \\
+  \midrule
+  第 1 週 & 文獻整理、環境確認與共同介面設計 & 實驗規格、輸入及參數定義 \\
+  第 2 週 & 單執行緒卷積、邊界處理與驗證工具 & CPU 基準與正確性檢查 \\
+  第 3 週 & OpenMP 實作及執行緒數測試 & CPU 強擴展性初步結果 \\
+  第 4 週 & 基本 CUDA 與分塊 CUDA 實作 & GPU 正確性及計時流程 \\
+  第 5 週 & 完整參數實驗與瓶頸分析 & 原始紀錄、比較表與圖表 \\
+  第 6 週 & 結果重現、報告與簡報整理 & 完整專案、分析與期末成果 \\
+  \bottomrule
+ \end{tabularx}
+\end{table}
+
+% acmart supplies an unnumbered bibliography heading; prefix it with item 10.
+\refstepcounter{section}
+\renewcommand{\refname}{\thesection\quad References}
+\begin{thebibliography}{3}
+
+\bibitem{hartung2012}
+Steven Hartung, Hemant Shukla, J. Patrick Miller, and Carlton Pennypacker.
+2012. GPU Acceleration of Image Convolution using Spatially-varying Kernel.
+In \emph{Proceedings of the 2012 IEEE International Conference on Image Processing (ICIP)}.
+IEEE, 1685--1688.
+\url{https://doi.org/10.1109/ICIP.2012.6467202}
+
+\bibitem{ibrahim2021}
+Nahla M. Ibrahim, Ahmed Abou ElFarag, and Rania Kadry.
+2021. Gaussian Blur through Parallel Computing.
+In \emph{Proceedings of the International Conference on Image Processing and Vision Engineering (IMPROVE)}.
+SCITEPRESS, 175--179.
+\url{https://doi.org/10.5220/0010513301750179}
+
+\bibitem{park2011}
+In Kyu Park, Nitin Singhal, Man Hee Lee, Sungdae Cho, and Chris W. Kim.
+2011. Design and Performance Evaluation of Image Processing Algorithms on GPUs.
+\emph{IEEE Transactions on Parallel and Distributed Systems} 22, 1 (January 2011), 91--104.
+\url{https://doi.org/10.1109/TPDS.2010.115}
+
+\end{thebibliography}
+
+\end{document}

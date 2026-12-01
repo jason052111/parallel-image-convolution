@@ -1,0 +1,12 @@
+/build/
+/artifacts/
+/*.pgm
+*.o
+*.obj
+*.exe
+*.aux
+*.log
+*.out
+*.synctex.gz
+.DS_Store
+Thumbs.db

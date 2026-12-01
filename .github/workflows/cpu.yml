@@ -1,0 +1,20 @@
+name: CPU correctness
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and test CPU reference
+        run: make all test
+      - name: Smoke test benchmark
+        run: ./build/convolution 23 17 7 3
