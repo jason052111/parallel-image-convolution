@@ -5,11 +5,13 @@
 
 namespace convolution {
 
+using namespace std;
+
 // Row-major float pixels. Input/output buffers must not alias.
 struct Image {
     int width;
     int height;
-    std::vector<float> pixels;
+    vector<float> pixels;
 
     Image(int width, int height);
 };
@@ -17,7 +19,7 @@ struct Image {
 struct GaussianKernel {
     int size;
     float sigma;
-    std::vector<float> weights;
+    vector<float> weights;
 };
 
 struct ErrorMetrics {
@@ -37,6 +39,6 @@ void convolve_serial(const Image& input, const GaussianKernel& kernel,
 
 // Reject shape mismatches and non-finite values instead of hiding bad output.
 ErrorMetrics compare_images(const Image& reference, const Image& actual);
-void write_pgm(const Image& image, const std::string& path);
+void write_pgm(const Image& image, const string& path);
 
 }  // namespace convolution

@@ -9,31 +9,31 @@
 #include <string>
 #include <vector>
 
-namespace {
+using namespace std;
 
-int positive_integer(const char* argument) {
-    const std::string text(argument);
-    std::size_t consumed = 0;
-    const int value = std::stoi(text, &consumed);
+
+static int positive_integer(const char* argument) {
+    const string text(argument);
+    size_t consumed = 0;
+    const int value = stoi(text, &consumed);
     if (consumed != text.size() || value <= 0) {
-        throw std::invalid_argument("Arguments must be positive integers");
+        throw invalid_argument("Arguments must be positive integers");
     }
     return value;
 }
 
 // Linear interpolation between adjacent order statistics.
-double quantile(const std::vector<double>& sorted, double fraction) {
+static double quantile(const vector<double>& sorted, double fraction) {
     const double position = (sorted.size() - 1) * fraction;
-    const auto lower = static_cast<std::size_t>(std::floor(position));
-    const auto upper = static_cast<std::size_t>(std::ceil(position));
+    const auto lower = static_cast<size_t>(floor(position));
+    const auto upper = static_cast<size_t>(ceil(position));
     return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
 }
 
-}  // namespace
 
 int main(int argc, char** argv) {
     if (argc != 1 && argc != 5 && argc != 6) {
-        std::cerr << "Usage: convolution [width height kernel_size runs [output.pgm]]\n"
+        cerr << "Usage: convolution [width height kernel_size runs [output.pgm]]\n"
                   << "Default: convolution 512 512 7 30\n";
         return 1;
     }
@@ -45,25 +45,25 @@ int main(int argc, char** argv) {
         auto input = convolution::make_test_image(width, height);
         const auto kernel = convolution::make_gaussian_kernel(kernel_size);
         convolution::Image output(width, height);
-        std::vector<double> samples;
-        samples.reserve(static_cast<std::size_t>(runs));
+        vector<double> samples;
+        samples.reserve(static_cast<size_t>(runs));
 
         for (int i = 0; i < 3; ++i) {
             convolution::convolve_serial(input, kernel, output);
         }
         for (int i = 0; i < runs; ++i) {
-            const auto start = std::chrono::steady_clock::now();
+            const auto start = chrono::steady_clock::now();
             convolution::convolve_serial(input, kernel, output);
-            const auto end = std::chrono::steady_clock::now();
-            samples.push_back(std::chrono::duration<double, std::milli>(end - start).count());
+            const auto end = chrono::steady_clock::now();
+            samples.push_back(chrono::duration<double, milli>(end - start).count());
         }
-        std::sort(samples.begin(), samples.end());
+        sort(samples.begin(), samples.end());
         const double median = quantile(samples, 0.5);
         const double megapixels_per_second =
             static_cast<double>(width) * height / (median * 1000.0);
-        std::cout << "implementation,width,height,kernel,sigma,threads,runs,"
+        cout << "implementation,width,height,kernel,sigma,threads,runs,"
                      "median_ms,q1_ms,q3_ms,mpixels_per_second\n";
-        std::cout << std::fixed << std::setprecision(6)
+        cout << fixed << setprecision(6)
                   << "serial," << width << ',' << height << ',' << kernel_size << ','
                   << kernel.sigma << ",1," << runs << ',' << median << ','
                   << quantile(samples, 0.25) << ',' << quantile(samples, 0.75) << ','
@@ -72,8 +72,8 @@ int main(int argc, char** argv) {
             convolution::write_pgm(output, argv[5]);
         }
         return 0;
-    } catch (const std::exception& error) {
-        std::cerr << "Error: " << error.what() << '\n';
+    } catch (const exception& error) {
+        cerr << "Error: " << error.what() << '\n';
         return 1;
     }
 }
