@@ -1,0 +1,2 @@
+metric,device,runs,elapsed_ms
+cuda_init,0,1,157.617600

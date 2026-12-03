@@ -37,6 +37,17 @@ Image make_test_image(int width, int height);
 void convolve_serial(const Image& input, const GaussianKernel& kernel,
                      Image& output);
 
+void convolve_openmp(const Image& input, const GaussianKernel& kernel,
+                     Image& output);
+
+// Basic CUDA correctness version; allocates GPU buffers per call.
+void convolve_cuda_basic(const Image& input, const GaussianKernel& kernel,
+                         Image& output);
+
+// Shared-memory correctness version; allocates GPU buffers per call.
+void convolve_cuda_shared(const Image& input, const GaussianKernel& kernel,
+                          Image& output);
+
 // Reject shape mismatches and non-finite values instead of hiding bad output.
 ErrorMetrics compare_images(const Image& reference, const Image& actual);
 void write_pgm(const Image& image, const string& path);

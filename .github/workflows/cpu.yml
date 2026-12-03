@@ -10,11 +10,18 @@ permissions:
 jobs:
   cpu:
     runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: 2
+      OMP_DYNAMIC: 'FALSE'
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Build and test CPU reference
         run: make all test
-      - name: Smoke test benchmark
-        run: ./build/convolution 23 17 7 3
+      - name: Smoke test serial and OpenMP commands
+        run: |
+          ./build/convolution serial 23 17 7 3
+          ./build/convolution openmp 23 17 7 3
+      - name: Check plotting script syntax
+        run: python3 -m py_compile scripts/plot_results.py

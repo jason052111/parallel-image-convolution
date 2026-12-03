@@ -1,0 +1,2 @@
+implementation,width,height,kernel,sigma,threads,runs,median_ms,q1_ms,q3_ms,mpixels_per_second
+openmp,4096,4096,7,1.166667,1,30,507.942511,505.192580,510.260264,33.029754

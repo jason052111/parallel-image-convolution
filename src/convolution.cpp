@@ -112,6 +112,44 @@ void convolve_serial(const Image& input, const GaussianKernel& kernel,
     }
 }
 
+void convolve_openmp(const Image& input, const GaussianKernel& kernel,
+                     Image& output) {
+    validate_image(input);
+    validate_image(output);
+    if (input.width != output.width || input.height != output.height) {
+        throw invalid_argument("Input and output dimensions must match");
+    }
+    if (&input == &output) {
+        throw invalid_argument("Convolution requires a separate output buffer");
+    }
+    if (kernel.size <= 0 || kernel.size % 2 == 0 ||
+        kernel.weights.size() != pixel_count(kernel.size, kernel.size)) {
+        throw invalid_argument("Invalid kernel shape");
+    }
+    const int radius = kernel.size / 2;
+
+    #pragma omp parallel for schedule(static)
+    for (int y = 0; y < input.height; ++y) {
+        for (int x = 0; x < input.width; ++x) {
+            float sum = 0.0F;
+            for (int ky = 0; ky < kernel.size; ++ky) {
+                // Flip the mask for mathematical convolution. A Gaussian is symmetric.
+                const auto iy = clamp(static_cast<long long>(y) + radius - ky,
+                                          0LL, static_cast<long long>(input.height - 1));
+                for (int kx = 0; kx < kernel.size; ++kx) {
+                    const auto ix = clamp(static_cast<long long>(x) + radius - kx,
+                                              0LL, static_cast<long long>(input.width - 1));
+                    const auto source = static_cast<size_t>(iy) * input.width +
+                                        static_cast<size_t>(ix);
+                    const auto mask = static_cast<size_t>(ky) * kernel.size + kx;
+                    sum += input.pixels[source] * kernel.weights[mask];
+                }
+            }
+            output.pixels[static_cast<size_t>(y) * input.width + x] = sum;
+        }
+    }
+}
+
 ErrorMetrics compare_images(const Image& reference, const Image& actual) {
     validate_image(reference);
     validate_image(actual);

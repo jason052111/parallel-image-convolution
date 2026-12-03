@@ -1,0 +1,2 @@
+implementation,width,height,kernel,sigma,threads,runs,median_ms,q1_ms,q3_ms,mpixels_per_second
+serial,2048,2048,15,2.500000,1,30,484.372795,479.696648,489.284393,8.659248

@@ -1,0 +1,3 @@
+implementation,timing_scope,width,height,kernel,sigma,block_x,block_y,runs,median_ms,q1_ms,q3_ms,mpixels_per_second,max_absolute,relative_l2
+cuda_shared,kernel,1024,1024,7,1.166667,16,16,30,0.070832,0.064464,0.077520,14803.704711,1.788139e-07,5.128335e-08
+cuda_shared,end_to_end,1024,1024,7,1.166667,16,16,30,1.935246,1.603500,2.791000,541.830858,1.788139e-07,5.128335e-08
