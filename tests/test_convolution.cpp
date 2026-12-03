@@ -97,6 +97,26 @@ void check_invalid_inputs_and_metrics() {
     rejects([&] { convolution::compare_images(image, other); }, "Mismatched shapes accepted");
 }
 
+void check_openmp_matches_serial() {
+    const auto input = convolution::make_test_image(23, 17);
+    const auto kernel = convolution::make_gaussian_kernel(7);
+
+    convolution::Image serial_output(23, 17);
+    convolution::Image openmp_output(23, 17);
+
+    convolution::convolve_serial(input, kernel, serial_output);
+    convolution::convolve_openmp(input, kernel, openmp_output);
+
+    const auto error =
+        convolution::compare_images(serial_output, openmp_output);
+
+    cout << "OpenMP max_absolute: " << error.max_absolute
+         << ", relative_l2: " << error.relative_l2 << '\n';
+
+    require(error.max_absolute <= 1.0e-4,
+            "OpenMP output differs from serial");
+}
+
 }  // namespace
 
 int main() {
@@ -106,6 +126,7 @@ int main() {
         check_constants_and_identity();
         check_true_convolution();
         check_invalid_inputs_and_metrics();
+        check_openmp_matches_serial();
         cout << "PASS: weights, boundaries, identity, convolution, validation and error metrics\n";
         return 0;
     } catch (const exception& error) {
