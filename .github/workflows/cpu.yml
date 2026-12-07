@@ -23,5 +23,9 @@ jobs:
         run: |
           ./build/convolution serial 23 17 7 3
           ./build/convolution openmp 23 17 7 3
-      - name: Check plotting script syntax
-        run: python3 -m py_compile scripts/plot_results.py
+      - name: Check analysis and packaging script syntax
+        run: python3 -m py_compile scripts/plot_results.py scripts/prepare_report.py scripts/package_report.py
+      - name: Check report data and saved tables
+        run: make check-report
+      - name: Check Overleaf package contents
+        run: python3 scripts/package_report.py --check-only

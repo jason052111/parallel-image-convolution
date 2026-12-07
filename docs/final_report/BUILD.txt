@@ -1,0 +1,43 @@
+這是 ACM Sigconf 期末報告，主文為中文，摘要為英文。
+
+閱讀 PDF：../../output/pdf/final_report.pdf
+Overleaf 套件：../../output/final_report_overleaf.zip
+
+Overleaf 編譯方式：
+1. New Project -> Upload Project，選取 final_report_overleaf.zip。
+2. Compiler 選 XeLaTeX，Main document 選 final_report.tex。
+3. Recompile。參考文獻已寫在主檔內，不需要 BibTeX。
+
+本機已安裝 TeX Live/MiKTeX 時，從 repository 根目錄執行：
+  mkdir -p output/pdf
+  cd docs/final_report
+  xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../output/pdf final_report.tex
+  xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../output/pdf final_report.tex
+  cd ../..
+  make report-package
+
+本機圖表由 ../../results/figures/ 讀取；Overleaf ZIP 另附 figures/。
+中文使用 TeX Live 提供的 bsmi00lp.ttf，無須 Windows 系統字型。
+
+只要核對資料與已保存的表格，可從根目錄執行：
+  make check-report
+這個檢查不會寫入檔案，只需要 Python 標準函式庫。
+
+要從既有資料重新產生表格及 block 重測圖，可執行：
+  make report-data
+需要 Matplotlib；如果只產生表格，可執行 python3 scripts/prepare_report.py --no-plot。
+腳本不會更動原始 CSV 或既有八張圖。
+results.tex 由腳本產生；重新測量後，正文中的數字與解讀也須同步核對。
+report_sources.json 記錄所用 CSV 的 SHA-256 與衍生數值。
+
+打包工具放在 scripts/package_report.py，不依賴 build/ 內的暫存檔。
+make report-package 只更新 Overleaf ZIP，不會編譯或改寫 PDF。
+可以用 python3 scripts/package_report.py --check-only 檢查套件與目前檔案一致。
+
+第 7 節已依確認的分工填寫：
+楊承恩：Serial、OpenMP、CPU 驗證與分析、書面報告撰寫與整合。
+劉昱萱：CUDA Basic、GPU 計時與傳輸分析、相關簡報與口頭報告。
+張介遠：CUDA Shared、halo 與同步、block 分析、相關簡報與口頭報告。
+
+繳交前請共同審閱全文；若要提交 GitHub，請由你自行選檔、commit 與 push。
+另建議向助教確認此專題相對 HW6 的延伸是否符合課程期待。

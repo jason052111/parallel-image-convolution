@@ -19,7 +19,8 @@ EXE :=
 MAKE_BUILD_DIR := mkdir -p build
 endif
 
-.PHONY: all test cuda cuda-test cuda-shared-test cuda-blocks cuda-block-test plots check-results
+.PHONY: all test openmp-test cuda cuda-test cuda-shared-test cuda-blocks cuda-block-test \
+        plots check-results check-report report-data report-package
 
 all: build/convolution$(EXE)
 
@@ -34,8 +35,15 @@ build/convolution$(EXE): src/main.cpp $(CPU_IMPL) $(CPU_HEADERS) | build
 build/test_convolution$(EXE): tests/test_convolution.cpp $(CPU_IMPL) $(CPU_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_convolution.cpp $(CPU_IMPL) -o $@
 
-test: build/test_convolution$(EXE)
+build/test_openmp_matrix$(EXE): tests/test_openmp_matrix.cpp $(CPU_IMPL) $(CPU_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_openmp_matrix.cpp $(CPU_IMPL) -o $@
+
+test: build/test_convolution$(EXE) build/test_openmp_matrix$(EXE)
 	./build/test_convolution$(EXE)
+	./build/test_openmp_matrix$(EXE)
+
+openmp-test: build/test_openmp_matrix$(EXE)
+	./build/test_openmp_matrix$(EXE)
 
 build/test_cuda_basic: tests/test_cuda_basic.cpp $(CUDA_IMPL) $(CUDA_HEADERS) | build
 	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -Xcompiler=-fopenmp tests/test_cuda_basic.cpp $(CUDA_IMPL) -o $@
@@ -69,3 +77,12 @@ check-results:
 
 plots:
 	$(PYTHON) scripts/plot_results.py
+
+check-report:
+	$(PYTHON) scripts/prepare_report.py --check-only
+
+report-data:
+	$(PYTHON) scripts/prepare_report.py
+
+report-package:
+	$(PYTHON) scripts/package_report.py

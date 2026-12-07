@@ -8,6 +8,14 @@
 *.log
 *.out
 *.synctex.gz
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.fls
+*.fdb_latexmk
+*.xdv
+*.toc
 .DS_Store
 Thumbs.db
 __pycache__/
