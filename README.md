@@ -2,7 +2,19 @@
 
 這是我們平行程式設計課的分組專題。我們以高斯模糊為例，比較同一個直接二維卷積在 CPU 單執行緒、OpenMP、基本 CUDA 和 shared memory CUDA 上的效能。
 
-目前四種版本都已完成並通過正確性測試，也已收集不同影像尺寸、卷積核大小、執行緒數和 CUDA block 形狀的比較資料。結果、環境紀錄與八張圖表都放在這個 repository，接下來會整理期末報告與簡報。
+目前四種版本、正確性測試與主要效能實驗都已完成。我們也補上 OpenMP 的 70 次正確性比較、CUDA block 的三批重測，以及 7 頁 ACM Sigconf 期末報告。專案目前有九張效能圖，接下來準備簡報與口頭報告。
+
+## 報告與目前進度
+
+| 檔案 | 內容 |
+|---|---|
+| [期末報告 PDF](output/pdf/final_report.pdf) | 7 頁報告，包含設計、實驗方法、結果、相關研究及組員分工 |
+| [LaTeX 原始檔](docs/final_report/final_report.tex) | 報告正文，使用 XeLaTeX 編譯 |
+| [Overleaf 套件](output/final_report_overleaf.zip) | 可直接上傳的 LaTeX、表格與圖片 |
+| [編譯說明](docs/final_report/BUILD.txt) | 本機編譯、Overleaf 設定及報告資料重現方式 |
+| [專題提案](docs/project_proposal.tex) | 原先的研究問題與實驗規劃 |
+
+程式、實驗、圖表與書面報告已完成；簡報與口頭報告準備仍在進行。報告已說明實際測試範圍、相對提案的調整，以及與課程 HW6 的共同點和延伸。
 
 ## 環境與編譯
 
@@ -24,6 +36,8 @@
 ```bash
 make all test
 ```
+
+`test` 包含原有 CPU 測試，以及 14 種輸入情境搭配 1/2/4/8/16 個執行緒的 OpenMP 矩陣，共 70 次比較。若只要執行新增的矩陣測試，可用 `make openmp-test`。既有通過紀錄保存在 [OpenMP 驗證紀錄](results/validation/openmp_correctness.txt)。
 
 CUDA 部分需要可用的 NVIDIA GPU、Windows 端驅動，以及 WSL 內的 CUDA Toolkit，並確認 `nvcc` 在 PATH 中。WSL 的設定可參考 [NVIDIA 官方說明](https://docs.nvidia.com/cuda/wsl-user-guide/)。
 
@@ -107,6 +121,7 @@ mkdir -p artifacts/benchmarks
 | 卷積核大小 | `3、7、15、31`，固定 `2048x2048`；Serial、OpenMP 1/2/4 執行緒、兩種 CUDA |
 | OpenMP 擴展性 | 固定 `2048x2048、7x7`，使用 `1、2、4、8、16` 執行緒 |
 | CUDA block | 固定 `2048x2048`，四種卷積核，Basic 與 Shared 各比較 `16x16`、`32x8` |
+| CUDA block 重測 | 固定 `2048x2048`，`7x7` 與 `31x31` 卷積核，兩種版本、兩種 block 形狀，重複三批 |
 | 傳輸分項 | 固定 `2048x2048、7x7、16x16 block`，兩種 CUDA 都有四種分項與逐次時間 |
 | 初始化 | 10 個新程序，各量測一次初始化 API |
 
@@ -117,12 +132,22 @@ mkdir -p artifacts/benchmarks
 | `results/serial_*.csv`、`results/openmp_*.csv` | CPU 主實驗摘要 |
 | `results/cuda/basic_*.csv`、`results/cuda/shared_*.csv` | CUDA 主實驗摘要；早期檔案有 kernel、end-to-end 兩列 |
 | `results/cuda/block_comparison/` | block 形狀比較 |
+| `results/cuda/block_stability/20261205_164145/` | 三批 block 重測；各批摘要、逐次時間及當時的環境與原始碼雜湊 |
 | `results/recheck_4096_k7/`、`results/cuda/recheck_4096_k7/` | 獨立保留的重測批次 |
 | `results/cuda/transfer_breakdown/` | 新增的四種計時摘要與逐次時間檔 |
 | `results/cuda/startup/` | 初始化 API 紀錄 |
 | `results/figures/` | 報告圖表與來源清單 |
+| `results/validation/` | OpenMP 正確性矩陣的通過紀錄 |
 
-目前逐次時間檔涵蓋新增的兩組傳輸實驗；較早的實驗保存中位數、Q1、Q3 等摘要。
+逐次時間檔涵蓋兩組傳輸實驗的 240 筆，以及三批 block 重測的 2880 筆，共 3120 筆。較早的實驗保存中位數、Q1、Q3 等摘要。block 重測的第二批反轉兩種形狀的執行順序；分析時各批分開比較，不合併成一組樣本。
+
+如果之後要再做三批 block 重測，可以執行下列指令。它會重新編譯 CUDA，在新的時間戳記資料夾保存結果，不會覆蓋既有實驗：
+
+```bash
+bash scripts/run_block_stability.sh
+```
+
+目前報告明確使用 `20261205_164145` 這批資料；新增批次不會自動取代報告來源。
 
 ## 重現圖表
 
@@ -140,10 +165,14 @@ python3 -m pip install -r requirements.txt
 
 ```bash
 make check-results
+make check-report
 make plots
+make report-data
 ```
 
-`check-results` 會核對選用 CSV 的設定、誤差及四分位數，並確認新傳輸實驗的 240 筆逐次時間與摘要一致。`plots` 會產生八張 600 DPI PNG，並更新 `figure_sources.json`，記錄使用的 CSV、檔案雜湊與圖表統計方式。
+`check-results` 檢查原有主圖選用的 66 個 CSV 與傳輸實驗的 240 筆逐次時間；`check-report` 檢查報告選用的 114 個 CSV 來源、3120 筆逐次時間，以及已保存的表格和來源清單。`check-report` 只讀取資料，不需要 GPU、Matplotlib 或 LaTeX。
+
+`plots` 產生原有八張 600 DPI PNG 與 `figure_sources.json`；`report-data` 產生新增的 block 重測圖，並更新 `docs/final_report/results.tex` 與 `report_sources.json`。來源清單記錄 CSV 的雜湊與衍生數值。這些指令都不會重新執行卷積效能實驗。
 
 | 圖檔 | 比較內容 |
 |---|---|
@@ -155,12 +184,32 @@ make plots
 | `block_kernel_2048.png` | 兩種 block 形狀的 kernel 時間 |
 | `transfer_breakdown_2048_k7.png` | H2D、kernel、D2H 與含傳輸時間 |
 | `cuda_startup.png` | 10 次初始化 API 耗時 |
+| `block_stability_report.png` | `7x7`、`31x31` 的三批 block 重測，分開比較 kernel 與含傳輸時間 |
 
-時間圖上的誤差棒表示同一批次的 Q1～Q3。加速比用各版本的時間中位數計算，OpenMP 平行效率為加速比除以執行緒數。主實驗曲線使用固定的主實驗檔案；block 比較、傳輸分項與重測各自保存並標示來源。
+原有時間圖上的誤差棒表示同一批次的 Q1～Q3；三批 block 重測圖上的各點則是該批 30 次時間的中位數。加速比用各版本的時間中位數計算，OpenMP 平行效率為加速比除以執行緒數。主實驗曲線使用固定的主實驗檔案；block 比較、傳輸分項與重測各自保存並標示來源。
 
 ![固定 7x7 卷積核下的影像尺寸比較](results/figures/image_time_k7.png)
 
 ![固定 2048x2048、7x7 的 OpenMP 擴展性](results/figures/openmp_scaling_2048_k7.png)
+
+## 編輯與重新打包報告
+
+平常修改 `docs/final_report/final_report.tex`；表格由 `scripts/prepare_report.py` 產生。若修改實驗資料，需同步檢查正文中的數字與解讀，`report-data` 不會自動改寫正文。
+
+組員可以把 [Overleaf 套件](output/final_report_overleaf.zip) 上傳為新專案，選擇 **XeLaTeX**，主檔選 `final_report.tex`。本機有 TeX Live 或 MiKTeX 時，也可從專案根目錄執行：
+
+```bash
+mkdir -p output/pdf
+cd docs/final_report
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../output/pdf final_report.tex
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../output/pdf final_report.tex
+cd ../..
+make report-package
+```
+
+`report-package` 會把目前正文、表格、來源清單、編譯說明與六張外部圖片放入 ZIP；架構圖已寫在 LaTeX 內。打包只需要 Python 標準函式庫，PDF 則需先用 XeLaTeX 重新編譯。可用 `python3 scripts/package_report.py --check-only` 確認 ZIP 與目前檔案一致。
+
+報告 PDF 與 Overleaf ZIP 都會放進 Git，方便直接閱讀與下載。`build/`、試跑資料，以及 LaTeX 的中間產物留在本機。
 
 ## 實作與計時約定
 
@@ -185,23 +234,39 @@ make plots
 | `src/main.cpp`、`src/main_cuda.cpp` | CPU／CUDA 指令列與 CSV 輸出 |
 | `tests/` | CPU 與 CUDA 正確性測試 |
 | `scripts/plot_results.py` | 資料驗證、圖表與來源清單 |
+| `scripts/prepare_report.py` | 報告資料核對、表格與三批重測圖 |
+| `scripts/package_report.py` | Overleaf 套件產生與內容核對 |
+| `scripts/run_block_stability.sh` | 新增三批 CUDA block 重測 |
 | `docs/project_proposal.tex` | ACM Sigconf 格式提案，使用 XeLaTeX |
-| `.github/workflows/cpu.yml` | CPU 自動編譯、正確性測試、CLI 與 Python 語法檢查 |
+| `docs/final_report/` | 期末報告原始檔、生成表格、資料來源與編譯說明 |
+| `output/pdf/final_report.pdf` | 編譯完成的期末報告 |
+| `output/final_report_overleaf.zip` | 可上傳 Overleaf 的完整套件 |
+| `.github/workflows/cpu.yml` | CPU 測試、CLI、Python 語法、報告資料及套件內容檢查 |
 | `build/`、`artifacts/` | 本機編譯產物與圖片輸出，Git 會忽略 |
 
 ## 分組合作
 
-我們把工作分成 CPU/OpenMP、CUDA，以及實驗與報告三部分。介面修改先與其他組員確認，讓各版本維持相同的輸入、邊界規則與計時定義。
+目前分工如下，與期末報告第 7 節一致：
+
+| 組員 | 負責內容 |
+|---|---|
+| 楊承恩 | Serial、OpenMP、CPU 正確性與擴展性分析、書面報告撰寫與整合 |
+| 劉昱萱 | CUDA Basic、GPU 計時與資料傳輸結果分析、相關簡報與口頭報告 |
+| 張介遠 | CUDA Shared、halo 與同步設計、block 比較分析、相關簡報與口頭報告 |
+
+介面修改先與其他組員確認，讓各版本維持相同的輸入、邊界規則與計時定義。
 
 程式、測試、實驗 CSV、環境紀錄和正式圖表都放進 Git。編譯產物、Python 虛擬環境與試跑圖片留在本機。各自從最新的 `main` 開功能分支，完成修改、通過相關檢查後再開 pull request，讓另一位組員看過後合併。
 
-CPU 正確性測試會在 push／pull request 時執行。CUDA 測試在有 NVIDIA GPU 與 Toolkit 的機器上執行；繪圖可直接使用已提交的 CSV。
+CPU 正確性測試、報告資料與 Overleaf 套件檢查會在 push／pull request 時執行。CUDA 測試在有 NVIDIA GPU 與 Toolkit 的機器上執行；繪圖可直接使用已提交的 CSV。
 
 ## 後續工作
 
-- 整理結果分析、ACM 格式期末報告與簡報。
-- 對照提案交代實際實驗範圍、測量波動與限制。
-- 真實影像讀取、原始浮點影像輸出及其餘設定的逐次時間保存尚未加入。
+- 製作簡報，整理設計選擇、主要結果及相對提案的調整。
+- 練習 10 分鐘口頭報告與 3 分鐘問答。
+- 共同審閱報告與簡報，依課程要求上傳 eCampus。
+
+真實影像讀取、完整浮點影像輸出、可分離高斯濾波與 profiler 分析仍屬後續延伸；本次報告已交代實際範圍與限制。
 
 ## 參考文獻
 

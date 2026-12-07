@@ -1,0 +1,5 @@
+implementation,timing_scope,width,height,kernel,sigma,block_x,block_y,runs,median_ms,q1_ms,q3_ms,mpixels_per_second,max_absolute,relative_l2
+cuda_basic,h2d,2048,2048,7,1.166667,32,8,30,1.279082,1.230279,1.475185,,,
+cuda_basic,kernel,2048,2048,7,1.166667,32,8,30,0.336896,0.336896,0.337568,12449.847940,1.788139e-07,5.128198e-08
+cuda_basic,d2h,2048,2048,7,1.166667,32,8,30,1.817695,1.760231,1.904215,,,
+cuda_basic,end_to_end,2048,2048,7,1.166667,32,8,30,3.866512,3.672165,4.106069,1084.777324,1.788139e-07,5.128198e-08

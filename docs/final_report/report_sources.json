@@ -1,0 +1,645 @@
+{
+  "source_files": {
+    "results/serial_256_k7.csv": "f41b77bf4485d3e89510fad1c2b896b5c1e46146a039bc49fe3fc665266c1a38",
+    "results/openmp_t4_256_k7.csv": "2134085ef3f39529df998be33801b2be0d789d6f13319c6d9e89e615630835fe",
+    "results/cuda/basic_256_k7.csv": "856d44c30ba5e6ef7768d0bff508cea0a2b6b2daae8b5e7104f2c5dd930a1aa6",
+    "results/cuda/shared_256_k7.csv": "19db869841b540cfe69eabcefbb1a62f79af7663e5771877fbf6aaf56b4e562f",
+    "results/serial_512_k7.csv": "47a2f375cf5510dadb12fff09d00d61c6d8bd2343f878eb4d744dba53a9c15c3",
+    "results/openmp_t4_512_k7.csv": "8efd1685249a8482eb8d69b4786cd380ec70325dc70554ba2489c26671a88782",
+    "results/cuda/basic_512_k7.csv": "f04fa30a19c2436934f2d94604b54869609325ca3ee1f51457cb27e827074126",
+    "results/cuda/shared_512_k7.csv": "0f872cb423ba2f880570672ab3144de3448ca251ffdfd2dd3f144fc1a1538cb3",
+    "results/serial_1024_k7.csv": "13859a05d35e13ba120b933db8c10a6d68d92239807d7aa6e3276e56ac7bb009",
+    "results/openmp_t4_1024_k7.csv": "8dc1f28164ee7a20d10da5a54ffb323ad2fb1b35b59646fb3081a5c630ad4af7",
+    "results/cuda/basic_1024_k7.csv": "e93587f8ec15d764348d684399384b007f3e2b90e31cf7084db7122e3902556f",
+    "results/cuda/shared_1024_k7.csv": "aa684eca9c4e5d6d6b882f6c14bca7bf7f5b70bf72af7bcba15937f4076d4a57",
+    "results/serial_2048_k7.csv": "14b56ba0916bc4690c4d0ce94083523f215df3823ea19fdd7659f6b2bf750ae1",
+    "results/openmp_t4_2048_k7.csv": "b0b20e69387921c2d023e813190288430b935f96daa6ec516b55e0e0e86a0193",
+    "results/cuda/basic_2048_k7.csv": "9814953379f69675f979492f0242ba669b415b49114d145233a4fe18b7c8b4b0",
+    "results/cuda/shared_2048_k7.csv": "07fe5d95171e96bfeb846f3d9ab9b8f4a0ac39c41c9785e66f4855ceeb46d9af",
+    "results/serial_4096_k7.csv": "99ee97766da4b5906ef74e2771dd653675d9892c0e23a2feda2e634039db09a7",
+    "results/openmp_t4_4096_k7.csv": "41df939a4bf5813a9e5f0a6e5fb2c9f450c4a8cebb6d89068d601215cf9cb0b4",
+    "results/cuda/basic_4096_k7.csv": "802691741f0822fce10fbd1679421e20bb73cba250c854bcc4e95d92e73e8362",
+    "results/cuda/shared_4096_k7.csv": "8aef034f590a243c48c7063ecaa8da99d4285d35d28abf88987c5019b4b25737",
+    "results/openmp_t1_2048_k7.csv": "56fd1718336c18dd7455a9a1ad4c572563fcf07ac51d6bb355a2eaf1d6881c55",
+    "results/openmp_t2_2048_k7.csv": "73ed2135f596dcf9537e5111740e11cc9e226ace69fefcaaa9bff686c61e1ca3",
+    "results/openmp_t8_2048_k7.csv": "5d584a09963ead432414642ae41d1ef8a71e295cd7f6fa547d25609f6cb17836",
+    "results/openmp_t16_2048_k7.csv": "84869637bc2e87b31f10c6c2e058a782cadd075e8db54e9fc480069e90db2df4",
+    "results/serial_2048_k3.csv": "8adaf0353be9403a0682e726284db4122fc307c64929c8aa9813ca57884dbac5",
+    "results/openmp_t4_2048_k3.csv": "05a6ad36c3858b08da7e7ff14f75dbd940c8a5f417293d5bf3ab6306825352a1",
+    "results/cuda/basic_2048_k3.csv": "86000f74a884cc154000bca2ca348bf7dfca23a692f010ba553ff3fde8c21d4d",
+    "results/cuda/shared_2048_k3.csv": "937fa37aa4e39188a9cbf4fa008b14224f42f78f726cceb159109ac340c2193d",
+    "results/serial_2048_k15.csv": "7b9b0447a6291a88c859faf95c714a6ec5e104463a949cffacd4eae03186de34",
+    "results/openmp_t4_2048_k15.csv": "d40a69ab2d8cd8f545f55da500723fcaf866c1d4147af8c450d4fa851355c996",
+    "results/cuda/basic_2048_k15.csv": "c1a15fe1d6305fba894433a6c121e5edd463e496790e12d9fcf3d0b2512ed3b1",
+    "results/cuda/shared_2048_k15.csv": "2381698a01820a18c0410f1b03d34f1925646c4465c6f83e1f426d712d87c6f3",
+    "results/serial_2048_k31.csv": "4ca416d9f736a6e30534e8219066f669afbcf640eb9ef810263d0288fe704eef",
+    "results/openmp_t4_2048_k31.csv": "4d14a07b7eb47e4736287abca60ba727ae2c6b593fec47a44b04ea71d2c8e500",
+    "results/cuda/basic_2048_k31.csv": "f341b539dc8621f6dd5811d906526f5eb0f5d855d57167e5c07cf8f9e235d3e0",
+    "results/cuda/shared_2048_k31.csv": "a89930f375acef953e8b3c7449a1b5c6a6efe723907f1db9b04809aa202ac4fa",
+    "results/cuda/transfer_breakdown/basic_2048_k7.csv": "d8064f1bfcc6c35c749c35f77d5fcd9b4d7851a4c659d61d8378a0edf8e9c69f",
+    "results/cuda/transfer_breakdown/basic_2048_k7_samples.csv": "b028d91216d9698012520725676fe0aef43d9e5f8344026f229f8fe453c3e594",
+    "results/cuda/transfer_breakdown/shared_2048_k7.csv": "768599a606a86d897ecacc5404ba8f95a306cd90beba874b2d467e46f4e23755",
+    "results/cuda/transfer_breakdown/shared_2048_k7_samples.csv": "28f0a967e2cdf74cd9772dc352eaa17a5eb6a49012c4712508688e7683d73696",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k7_b16x16.csv": "1f1bc6e9a5f60988af23a2ca7914239997f30c38329f693aa3225e7271224a29",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k7_b16x16_samples.csv": "fd0d7e2d0a3ee31daf480d55536f150c28fd639b8a4a3ce4aabde4a018d63bfb",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k7_b16x16.csv": "5a1752ead7d1f56b200e532d8feaf2b408b6b250ad4904cfafa408c2947eef4e",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k7_b16x16_samples.csv": "af6cb2789fcd132b04fd6504e12d789fbf7333524adb6046f4fa69f9044edff1",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k7_b16x16.csv": "a888c32f2c79f39489f1e23ff2a7d4b95c73bae91b94e141882cf6f317a62119",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k7_b16x16_samples.csv": "37302b8956c81e330d8ff01fcb312d53d8878e764bba647035a1375ed5f55bef",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k7_b32x8.csv": "5de67012f0497efe89c5d2b6f6411d838e04871d669f8393ab0819d4f39845b8",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k7_b32x8_samples.csv": "c328dfbb91e720df350dae3959ca5e08410a6fcf71bcaceb3d80ba993a02ad3f",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k7_b32x8.csv": "af2be9692137267682b188dc78685932e8ab3bcd8c66df32e0aa3071aef389e4",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k7_b32x8_samples.csv": "99fd9ea01510b1c9b363ccec8c5eeaacec6ed340d7328fe39163116058115efa",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k7_b32x8.csv": "46925c924d7d9333c900cfd0e985dfca91af88cd96c36bcc0f83cdd59158ac4a",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k7_b32x8_samples.csv": "37a43bd52248bb8d0348cd2566659a6fb36bcdd02931a72e132a883b48da13ce",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k7_b16x16.csv": "2240885ef3e08d7e4ec80986f29875235317e342f14f37aec74f0ca6640b3ed4",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k7_b16x16_samples.csv": "d2d1880eca838aaee7df68e79e93d26a192e8bad42f0500cc6dd40b80ba0ce31",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k7_b16x16.csv": "6be93a3034c63c5362676a08dcf461f309df406fe95e34ba36e694c6375b24c6",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k7_b16x16_samples.csv": "6c0995f68917929f1e7f841e2ec81344cab0a0a9f7faa84192728d3ada35475f",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k7_b16x16.csv": "acef37778eeffce43b17ca5423b368670b287066d56fde02580bed97af8540a5",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k7_b16x16_samples.csv": "e5c070fd5e22178535fa46d9b865887fbe144fe488d98a2e6ba7edea3b0ac882",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k7_b32x8.csv": "bc8fa789685ba90ef80a18e897300a724333256cc3cb3d39771354c5f5d64222",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k7_b32x8_samples.csv": "3da5f314556b272c179fe4b5c7318bea93ba862a2d80c76a7a5bb011a76d07d4",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k7_b32x8.csv": "ae19ef31f326e601ec3801d7a887dc855728604c14555c5e03862e85a17b81f1",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k7_b32x8_samples.csv": "71c041360cde1bb89653db0939a59303b6e8a7b9d2909ac88278be644409386f",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k7_b32x8.csv": "beba6fa4e1ed5c0a9c9f95ce2e2db31497d8d7220281ccc4085cc3f6c943896f",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k7_b32x8_samples.csv": "4401353d9faa5432d64356fcbb61d4e42adf14f88d8a6851aa04e6a493198676",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k31_b16x16.csv": "0c8ee4e9732a4b486b80c518dc69ba2a50eaa13b22953b96d343c8a511c62831",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k31_b16x16_samples.csv": "2ff6739b2da1f73888dadcd39f235390533603e27e580d41625aa52900eef4b1",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k31_b16x16.csv": "d6e32caad5e74024f8b3d1e7d5e6f72c16cae42203a2f2a14fc618b5576f8021",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k31_b16x16_samples.csv": "3bd10afde8cd7cb216e180531b26b0c89667d8932a4a1780dd13467da2472504",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k31_b16x16.csv": "202e5fe381f8cd1fbdd46c157429b12775338aa263cd61e6b4d09effb413dfef",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k31_b16x16_samples.csv": "5c833cde8e5ff2d36012c06e2af2feebfe807256199b72a6a5a88413c3122d63",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k31_b32x8.csv": "07db5a5473918027e5c12ba08d8b7056ebb4d48165073939fca43ecaafa8ca18",
+    "results/cuda/block_stability/20261205_164145/r1/basic_2048_k31_b32x8_samples.csv": "8f80ae90213926b5ada1ebf44422ac677463613fefa6970d82929daa68d49c92",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k31_b32x8.csv": "1e5be2fb458ef3038de5b2fb4787d3941220a2e06d2fccbabe64b5d735086e75",
+    "results/cuda/block_stability/20261205_164145/r2/basic_2048_k31_b32x8_samples.csv": "b456351f6b958aa4ee5cc6121145693a1af1023b2544e26ab9d5bf3b63e658cc",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k31_b32x8.csv": "e1ca60b5735b75cde82678024ffccf2b4066552b7270b4ca6507957eeb317fbf",
+    "results/cuda/block_stability/20261205_164145/r3/basic_2048_k31_b32x8_samples.csv": "66260d39f8c951964359232a16eee0a2aa254a4ca33e2fa9d054bec50f8ba08c",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k31_b16x16.csv": "7d7e4403a459eda2225a97831d04a9fb9742f59a3459615d6dbeea94d9af1d4f",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k31_b16x16_samples.csv": "33e27b63d263a75a2024d119e6f347bdbb891f3984e0563f1a173a476d7bbe94",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k31_b16x16.csv": "f5dbda00bfe7a296610ae1f5db004706c56d55b8be968b52f77468583061d116",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k31_b16x16_samples.csv": "f97a6f6d64c50e227b658adee1f1b2caa147886c5f91ecfa4b12d23ae51b2a59",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k31_b16x16.csv": "591281b8f54cb2ab7f4d8e76b161f4b8d5947f0d2cbc64883a6e3bf8c9cf6900",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k31_b16x16_samples.csv": "116d2d5de9e8888701b3e6944d2bc40e9a63651cd2f21ad52451ab28f9918669",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k31_b32x8.csv": "76cf61823e62904c9f4480709fd62c2f4e38793d0f2df5e86b92b72c6e4c0609",
+    "results/cuda/block_stability/20261205_164145/r1/shared_2048_k31_b32x8_samples.csv": "95ae23f7eef7b8da48fe5298880563bd9ac4d9e9e49654cf235796a85d015f77",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k31_b32x8.csv": "9837d00419816103b93ac4bbe2bffbf9175d9d860e4325996ea8321edc85f171",
+    "results/cuda/block_stability/20261205_164145/r2/shared_2048_k31_b32x8_samples.csv": "ecca342ba72188a531522ee8a5ea095d71896042a3c6b35fba93ad370276bc4e",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k31_b32x8.csv": "86ea02b0b55fc71354219306752555c05a4768751feded7a07f01f9ef2bb1343",
+    "results/cuda/block_stability/20261205_164145/r3/shared_2048_k31_b32x8_samples.csv": "7889aa43526e5836c22f90b6e1c1cd530eb6ef0ab454ffe1133729dd35ec906c",
+    "results/cuda/startup/run_1.csv": "fde7fd407079ad108d05fac2b749390c21a2059fe590cc3b27c051b4762bfd36",
+    "results/cuda/startup/run_2.csv": "9d0ab1f69ae1114036e92330bb410072a469fc27e48785185793b7d4fdac5903",
+    "results/cuda/startup/run_3.csv": "c5842f63ad2d1ef726d32d18f9a21132849065461e6bd51c0e71018742b25830",
+    "results/cuda/startup/run_4.csv": "cce64ed2b9505cb3effb11f7736a2a5b0787da63d3b03a671276546f5a8a7ebb",
+    "results/cuda/startup/run_5.csv": "4c2610d0b6634eec08d5755cbb5f9e52ab22768927034746dabf624a8b2bed2a",
+    "results/cuda/startup/run_6.csv": "1f2ecf12733a94e21846d74bbff0124da4a7b325781e04ebb23f5eb57078cd24",
+    "results/cuda/startup/run_7.csv": "39ea142cdc2f8bd0d9920edcb650fb95cb55ae0f8bb5e8a8c7c2cf5f0f7c7b44",
+    "results/cuda/startup/run_8.csv": "0918c274bb52dbfecd5f8c7a272e05310b7fc271644ed6675854dcc4f7dea51f",
+    "results/cuda/startup/run_9.csv": "ae11ed47ed69267eb67b1b44d8160b161a833cb6fad060f0a53bac5d2a2a117d",
+    "results/cuda/startup/run_10.csv": "72cc4e7354b58f2863b53ebfe7a0be4391ead11014188cbc5606dc23657f01c3",
+    "results/cuda/block_comparison/basic_2048_k3_b16x16.csv": "b5f3f894994842e698bbcdc2c36159509bab981da7851e5dfbb05b7ccff78061",
+    "results/cuda/block_comparison/basic_2048_k7_b16x16.csv": "c043053ccd20d73aace9b88c4db8f3ccd16326413392cb9f0321ab4502945697",
+    "results/cuda/block_comparison/basic_2048_k15_b16x16.csv": "90baaf6e76446695b9a8a6ee011fa8088b2b72960008e5a1014bbb3a13d18455",
+    "results/cuda/block_comparison/basic_2048_k31_b16x16.csv": "ffdced18fe70d121bd704bf3f084d0b482bb42d6df0a62041ebd8c0469154e60",
+    "results/cuda/block_comparison/basic_2048_k3_b32x8.csv": "27c17d6c578ee23d92efcb10bc0167c971f3b642bb65341f96dbb93eaf72199d",
+    "results/cuda/block_comparison/basic_2048_k7_b32x8.csv": "8c8ba1d18ae8d93ac06aefc9edafc895df6c7024ea4ac55a775106f5144c2582",
+    "results/cuda/block_comparison/basic_2048_k15_b32x8.csv": "dc1ffbeccb7a83d45fc68141f4cb388d1951c558d0a909bb415d4fbfc93d2268",
+    "results/cuda/block_comparison/basic_2048_k31_b32x8.csv": "5c7c9f92e8d65e26ed2d38a85c92a12587603a28e383b9c498b4420e3c70d686",
+    "results/cuda/block_comparison/shared_2048_k3_b16x16.csv": "387156b746ffa55eb7053cceed5e1eb599d2a116c73ac5bc2d5fe40d7e3a72da",
+    "results/cuda/block_comparison/shared_2048_k7_b16x16.csv": "d8b546ff72692a9162a87c8b0a007e3c4297f0f18121c046867655d1d18834e5",
+    "results/cuda/block_comparison/shared_2048_k15_b16x16.csv": "68c6d0c31b2f4ab64035de37d19f5c3d2142446cb14034b9a3dfbb15d21d407a",
+    "results/cuda/block_comparison/shared_2048_k31_b16x16.csv": "ac549e06383c490a2da807d69bd14671b12986f602ae807dd3b9b9ca8de382e7",
+    "results/cuda/block_comparison/shared_2048_k3_b32x8.csv": "9ab4cd48af71f7d837b1623cdff33581cd96b5d0663c9e7ad9094929f2827b2a",
+    "results/cuda/block_comparison/shared_2048_k7_b32x8.csv": "c6628a8ce54ee842845e5aa3ef440c86935fd844818d8b6dd3ea67b55df4cfb7",
+    "results/cuda/block_comparison/shared_2048_k15_b32x8.csv": "a2cc304a54da2de25fd4b698a74e380d70178db864f70fbd1709faec7182e8ee",
+    "results/cuda/block_comparison/shared_2048_k31_b32x8.csv": "83372d42979564bad813a55aaa37003f8fc94805f2f161206a249c4926c95a16"
+  },
+  "verified_raw_observations": 3120,
+  "stability_raw_observations": 2880,
+  "image_results": [
+    {
+      "size": 256,
+      "times_ms": [
+        2.001891,
+        0.525055,
+        0.217481,
+        0.240308
+      ],
+      "speedups": [
+        3.8127262858176763,
+        9.204900657988514,
+        8.330521663864708
+      ],
+      "gpu_kernel_ms": [
+        0.011216,
+        0.008656
+      ]
+    },
+    {
+      "size": 512,
+      "times_ms": [
+        8.129146,
+        2.828161,
+        0.476526,
+        0.475688
+      ],
+      "speedups": [
+        2.874357577238354,
+        17.059186697053256,
+        17.089239165167086
+      ],
+      "gpu_kernel_ms": [
+        0.027648,
+        0.019456
+      ]
+    },
+    {
+      "size": 1024,
+      "times_ms": [
+        32.604102,
+        9.934569,
+        1.946152,
+        1.935246
+      ],
+      "speedups": [
+        3.281883894510169,
+        16.753111781608013,
+        16.847523260608728
+      ],
+      "gpu_kernel_ms": [
+        0.09568,
+        0.070832
+      ]
+    },
+    {
+      "size": 2048,
+      "times_ms": [
+        133.517861,
+        37.96826,
+        6.985943,
+        7.672829
+      ],
+      "speedups": [
+        3.516565178388475,
+        19.112360493064433,
+        17.4013862422843
+      ],
+      "gpu_kernel_ms": [
+        0.365568,
+        0.242688
+      ]
+    },
+    {
+      "size": 4096,
+      "times_ms": [
+        527.831341,
+        140.397022,
+        28.909295,
+        24.961916
+      ],
+      "speedups": [
+        3.7595622291760575,
+        18.258187928830502,
+        21.145465796776175
+      ],
+      "gpu_kernel_ms": [
+        1.401712,
+        0.887808
+      ]
+    }
+  ],
+  "openmp_scaling": [
+    {
+      "threads": 1,
+      "time_ms": 130.591144,
+      "speedup": 1.0224112976604294,
+      "efficiency_percent": 102.24112976604293
+    },
+    {
+      "threads": 2,
+      "time_ms": 68.906002,
+      "speedup": 1.9376811471372264,
+      "efficiency_percent": 96.88405735686132
+    },
+    {
+      "threads": 4,
+      "time_ms": 37.96826,
+      "speedup": 3.516565178388475,
+      "efficiency_percent": 87.91412945971187
+    },
+    {
+      "threads": 8,
+      "time_ms": 25.439684,
+      "speedup": 5.248408785266358,
+      "efficiency_percent": 65.60510981582948
+    },
+    {
+      "threads": 16,
+      "time_ms": 19.229119,
+      "speedup": 6.943524609733811,
+      "efficiency_percent": 43.39702881083632
+    }
+  ],
+  "kernel_results": [
+    {
+      "kernel": 3,
+      "values_ms": [
+        33.998991,
+        10.515602,
+        0.095232,
+        0.089088,
+        6.524115,
+        7.292787
+      ]
+    },
+    {
+      "kernel": 7,
+      "values_ms": [
+        133.517861,
+        37.96826,
+        0.365568,
+        0.242688,
+        6.985943,
+        7.672829
+      ]
+    },
+    {
+      "kernel": 15,
+      "values_ms": [
+        484.372795,
+        148.889392,
+        1.444608,
+        1.073664,
+        8.382746,
+        7.690582
+      ]
+    },
+    {
+      "kernel": 31,
+      "values_ms": [
+        1904.968648,
+        538.10836,
+        6.79936,
+        4.38456,
+        14.969452,
+        15.134504
+      ]
+    }
+  ],
+  "transfer_results": {
+    "basic": {
+      "h2d": {
+        "implementation": "cuda_basic",
+        "timing_scope": "h2d",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 1.411693,
+        "q1_ms": 1.356296,
+        "q3_ms": 1.506626,
+        "mpixels_per_second": "",
+        "max_absolute": "",
+        "relative_l2": ""
+      },
+      "kernel": {
+        "implementation": "cuda_basic",
+        "timing_scope": "kernel",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 0.363456,
+        "q1_ms": 0.36324,
+        "q3_ms": 0.36352,
+        "mpixels_per_second": "11540.059526",
+        "max_absolute": 1.788139e-07,
+        "relative_l2": 5.128198e-08
+      },
+      "d2h": {
+        "implementation": "cuda_basic",
+        "timing_scope": "d2h",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 1.87466,
+        "q1_ms": 1.806338,
+        "q3_ms": 2.050238,
+        "mpixels_per_second": "",
+        "max_absolute": "",
+        "relative_l2": ""
+      },
+      "end_to_end": {
+        "implementation": "cuda_basic",
+        "timing_scope": "end_to_end",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 3.922632,
+        "q1_ms": 3.646082,
+        "q3_ms": 4.290071,
+        "mpixels_per_second": "1069.257580",
+        "max_absolute": 1.788139e-07,
+        "relative_l2": 5.128198e-08
+      }
+    },
+    "shared": {
+      "h2d": {
+        "implementation": "cuda_shared",
+        "timing_scope": "h2d",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 1.535613,
+        "q1_ms": 1.345032,
+        "q3_ms": 1.816307,
+        "mpixels_per_second": "",
+        "max_absolute": "",
+        "relative_l2": ""
+      },
+      "kernel": {
+        "implementation": "cuda_shared",
+        "timing_scope": "kernel",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 0.222976,
+        "q1_ms": 0.222336,
+        "q3_ms": 0.223224,
+        "mpixels_per_second": "18810.562646",
+        "max_absolute": 1.788139e-07,
+        "relative_l2": 5.128198e-08
+      },
+      "d2h": {
+        "implementation": "cuda_shared",
+        "timing_scope": "d2h",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 1.874783,
+        "q1_ms": 1.807972,
+        "q3_ms": 2.053022,
+        "mpixels_per_second": "",
+        "max_absolute": "",
+        "relative_l2": ""
+      },
+      "end_to_end": {
+        "implementation": "cuda_shared",
+        "timing_scope": "end_to_end",
+        "width": "2048",
+        "height": "2048",
+        "kernel": "7",
+        "sigma": "1.166667",
+        "block_x": "16",
+        "block_y": "16",
+        "runs": "30",
+        "median_ms": 4.008565,
+        "q1_ms": 3.761235,
+        "q3_ms": 4.422882,
+        "mpixels_per_second": "1046.335665",
+        "max_absolute": 1.788139e-07,
+        "relative_l2": 5.128198e-08
+      }
+    }
+  },
+  "block_stability": [
+    {
+      "kernel": 7,
+      "mode": "basic",
+      "shape": [
+        16,
+        16
+      ],
+      "kernel_ms": [
+        0.363488,
+        0.336896,
+        0.336896
+      ],
+      "end_to_end_ms": [
+        3.795518,
+        4.597527,
+        4.224049
+      ]
+    },
+    {
+      "kernel": 7,
+      "mode": "basic",
+      "shape": [
+        32,
+        8
+      ],
+      "kernel_ms": [
+        0.336576,
+        0.345904,
+        0.336896
+      ],
+      "end_to_end_ms": [
+        3.993195,
+        4.439948,
+        3.866512
+      ]
+    },
+    {
+      "kernel": 7,
+      "mode": "shared",
+      "shape": [
+        16,
+        16
+      ],
+      "kernel_ms": [
+        0.223232,
+        0.22392,
+        0.223904
+      ],
+      "end_to_end_ms": [
+        4.186008,
+        4.036486,
+        3.557306
+      ]
+    },
+    {
+      "kernel": 7,
+      "mode": "shared",
+      "shape": [
+        32,
+        8
+      ],
+      "kernel_ms": [
+        0.224256,
+        0.22504,
+        0.2244
+      ],
+      "end_to_end_ms": [
+        3.884774,
+        3.99799,
+        3.637458
+      ]
+    },
+    {
+      "kernel": 31,
+      "mode": "basic",
+      "shape": [
+        16,
+        16
+      ],
+      "kernel_ms": [
+        5.788672,
+        5.788672,
+        5.788976
+      ],
+      "end_to_end_ms": [
+        9.491293,
+        9.435352,
+        9.047894
+      ]
+    },
+    {
+      "kernel": 31,
+      "mode": "basic",
+      "shape": [
+        32,
+        8
+      ],
+      "kernel_ms": [
+        5.791728,
+        5.407744,
+        5.79256
+      ],
+      "end_to_end_ms": [
+        9.960771,
+        9.750799,
+        9.990026
+      ]
+    },
+    {
+      "kernel": 31,
+      "mode": "shared",
+      "shape": [
+        16,
+        16
+      ],
+      "kernel_ms": [
+        4.273152,
+        4.273712,
+        4.755968
+      ],
+      "end_to_end_ms": [
+        7.704244,
+        7.594768,
+        8.331806
+      ]
+    },
+    {
+      "kernel": 31,
+      "mode": "shared",
+      "shape": [
+        32,
+        8
+      ],
+      "kernel_ms": [
+        4.175344,
+        4.159488,
+        4.040464
+      ],
+      "end_to_end_ms": [
+        8.544787,
+        7.611884,
+        8.522436
+      ]
+    }
+  ],
+  "block_paired_ratios": [
+    {
+      "kernel": 7,
+      "mode": "basic",
+      "kernel_ratios_16_over_32": [
+        1.079958166951892,
+        0.9739580924187057,
+        1.0
+      ],
+      "end_to_end_ratios_16_over_32": [
+        0.9504965322254485,
+        1.035491181428251,
+        1.0924701643238142
+      ]
+    },
+    {
+      "kernel": 7,
+      "mode": "shared",
+      "kernel_ratios_16_over_32": [
+        0.995433789954338,
+        0.9950231070031995,
+        0.9977896613190731
+      ],
+      "end_to_end_ratios_16_over_32": [
+        1.0775422199592564,
+        1.0096288384913419,
+        0.9779648314839648
+      ]
+    },
+    {
+      "kernel": 31,
+      "mode": "basic",
+      "kernel_ratios_16_over_32": [
+        0.9994723509115069,
+        1.0704412043173641,
+        0.999381275291063
+      ],
+      "end_to_end_ratios_16_over_32": [
+        0.9528673031435018,
+        0.9676491126522041,
+        0.9056927379368181
+      ]
+    },
+    {
+      "kernel": 31,
+      "mode": "shared",
+      "kernel_ratios_16_over_32": [
+        1.0234251357492938,
+        1.0274610721319548,
+        1.177084612064357
+      ],
+      "end_to_end_ratios_16_over_32": [
+        0.9016309008053683,
+        0.9977514108202385,
+        0.9776319822172909
+      ]
+    }
+  ],
+  "startup": {
+    "median_ms": 160.71461,
+    "min_ms": 143.539485,
+    "max_ms": 221.955918
+  },
+  "notes": [
+    "Ratios use separately measured medians; no pooling of different batches.",
+    "Q1-Q3 describes within-batch variation, not a confidence interval."
+  ]
+}
