@@ -21,7 +21,7 @@ def main():
 
     # Normalize source text to LF so Windows and WSL produce the same content.
     files = {name: (REPORT / name).read_text(encoding="utf-8").encode("utf-8")
-             for name in ("final_report.tex", "results.tex", "report_sources.json", "BUILD.txt")}
+             for name in ("final_report.tex", "results.tex", "report_sources.json", "openmp_results.tex", "openmp_sources.json", "BUILD.txt")}
     source = files["final_report.tex"].decode("utf-8")
     figures = re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", source)
     for name in sorted(set(figures)):

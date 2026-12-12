@@ -1,0 +1,3 @@
+PASS: 129 CPU configurations, 0 CUDA configurations, 3870 raw timing observations, 16560 per-thread records.
+Coverage, source snapshots, sample quantiles, team sizes and row totals verified.
+Tables: /mnt/c/NYCU/Parallel_Programming/Final_Project/results/openmp_study/20261212_105511_false/derived

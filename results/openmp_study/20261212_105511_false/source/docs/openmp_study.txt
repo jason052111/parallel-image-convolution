@@ -1,0 +1,106 @@
+OpenMP 補充實驗操作說明
+
+目的
+觀察增加執行緒後的擴展性，以及改變排程是否能改善負載不平均。
+大小核是待驗證的解釋，不是實驗前已確定的原因。
+
+在 WSL 中執行
+cd /mnt/c/NYCU/Parallel_Programming/Final_Project
+bash scripts/run_openmp_study.sh
+
+若要同批重測 CUDA，供新的 CPU/GPU 圖表比較，改用：
+WITH_CUDA=1 bash scripts/run_openmp_study.sh
+兩個指令擇一即可，第二個包含全部 CPU 實驗。腳本會編譯並先檢查正確性。
+執行期間避免同時跑其他效能測試，盡量維持相同的 Windows 電源模式與背景負載。
+
+預設實驗矩陣
+1. 原本的 schedule(static)：2048x2048、7x7；1/2/4/6/8/12/16 threads。
+   每批另測 Serial，計算 S(p)=Tserial/Tp，E(p)=S(p)/p。
+2. 新的 schedule(runtime) 迴圈：2048x2048、7x7；4/6/8/12/16 threads。
+   每個執行緒數分別跑 static、dynamic,1、dynamic,16、guided（最小 chunk=1）。
+   chunk 的單位是「影像列」，不是像素。static 不指定 chunk。
+3. 與第 2 組相同矩陣，另外跑有計時探針的診斷版本，記錄每個執行緒。
+4. 256/512/1024/2048/4096 各自平方、7x7：Serial、原本 OpenMP 4/16 threads。
+   WITH_CUDA=1 時同批另跑 Basic/Shared，block 固定 16x16。
+
+每種配置預熱 3 次、正式 30 次，整個實驗共 3 批。第 2 批反轉順序，
+第 3 批調整排程順序。所有程序依序執行，不會同時測多組。
+預設共 129 組 CPU 效能結果、3870 筆原始時間、16560 筆執行緒紀錄。
+加 CUDA 時另有 30 組 GPU 配置，每組保存 4 種計時範圍及原始時間。
+
+排程與舊程式的關係
+src/convolution.cpp 中原本的 convolve_openmp 仍是 schedule(static)。
+直接設定 OMP_SCHEDULE 無法改變這個寫死的排程。
+src/benchmark_openmp.cpp 的新迴圈使用 schedule(runtime)，並以
+omp_set_schedule 明確指定排程。四種排程共用同一個迴圈與計算方式。
+保留原本 static 的實驗，讓先前結果與新的影像尺寸實驗可以對照。
+不要把 original 與 runtime static 的差異直接宣稱成排程改善；兩者程式路徑不同。
+derived/original_vs_runtime_static.csv 專門列出這個控制比較。
+
+輸出位置
+results/openmp_study/YYYYMMDD_HHMMSS_false/
+每次建立新目錄，保留所有舊結果；中斷時也保留已完成的部分。
+只有全部完成且查核通過，才會建立 COMPLETED.txt。
+
+config.json                 實驗參數與 affinity 設定。
+environment/                WSL 虛擬 CPU 資訊、編譯器、OpenMP 環境；可選 GPU 資訊。
+source/、source_sha256.txt   當次原始碼快照與雜湊值；不依賴之後修改的工作目錄。
+git_commit.txt、git_status.txt、working_tree.patch  當次 Git 狀態（不會 commit/push）。
+manifest.csv                每批、每組配置與原始 CSV 的索引。
+r1/、r2/、r3/               各批原始資料。
+  static_scaling/           原本 static 各執行緒數與 Serial；含 *_samples.csv。
+  scheduling/               runtime 排程的效能結果；含 *_samples.csv。
+  thread_profiles/          每次、每個執行緒的診斷 CSV。
+  image_scaling/            各尺寸 Serial、原本 OpenMP 4/16；含 *_samples.csv。
+  cuda/                    可選 GPU 結果與原始時間。
+derived/                    自動查核後產生的整理表。
+  cpu_summary.csv           全部 CPU 結果，保留各批來源。
+  static_scaling.csv        相同批次 Serial 為基準的 speedup 與效率百分比。
+  scheduling_comparison.csv 同執行緒數、同批 runtime static 為基準的改善倍率。
+  thread_summary.csv        每個執行緒在該批的中位數。
+  thread_balance.csv        每次迭代的列數範圍、完成時間差、同步點停留時間。
+  image_scaling.csv         各尺寸 Serial、OMP4、OMP16 的效能與加速比。
+  cpu16_vs_gpu.csv          僅 WITH_CUDA=1 時產生；區分 kernel/end_to_end。
+  analysis_notes.txt        數據判讀限制。
+
+診斷欄位的意義
+rows：此執行緒在該次實際處理的列數。
+start_offset_ms：共同起點到此執行緒開始處理迴圈的時間。
+work_wall_ms：此執行緒處理迴圈的實際經過時間，包含排程與 OS 干擾。
+work_thread_cpu_ms：此 OS 執行緒消耗的 CPU 時間；平台不支援時為 -1。
+finish_offset_ms：共同起點到此執行緒完成迴圈的時間，在 barrier 前記錄。
+barrier_span_ms：抵達 barrier 到離開它的時間，包含等待與同步成本。
+cpu_start/cpu_end：開始與結束時觀察到的 WSL guest CPU ID；不是 host P/E 分類。
+os_thread_id：該程序的 Linux 執行緒 ID。
+place_num：OpenMP place 編號；未綁定時可能為 -1。
+
+執行緒診斷使用同一個 steady_clock 時間基準，透過 nowait 先取得完成時間，
+再進入 barrier。若在 omp-for 的隱含 barrier 後才計時，會掩蓋先完成者的差異。
+診斷有探針及額外同步成本，所以正式 speedup 請用 scheduling/static_scaling，
+不要拿 thread_profiles 的時間取代它們。
+static 若列數接近但完成時間差大，支持「進度不平均」；dynamic 若同時減少
+完成時間差並縮短未插探針的總時間，才支持此排程在該環境有改善。
+這些現象仍不能單獨證明哪個執行緒跑在 E-core：OS 干擾、SMT、時脈與移動也可能影響。
+
+Affinity 控制
+預設 OMP_DYNAMIC=FALSE、OMP_PROC_BIND=false、OMP_PLACES=threads；
+不猜測 P/E 的 CPU 編號，不聲稱 6 threads 必定只用到 6 個 P-core。
+如要另外觀察固定在 guest places 的情況，可再跑一次：
+STUDY_PROC_BIND=close bash scripts/run_openmp_study.sh
+這會存成另一個 _close 目錄；與預設 _false 分開分析。
+WSL 綁定 guest CPU 不等於已鎖定 Windows host 的實體 P/E 核心。
+
+重新整理已完成資料
+python3 scripts/check_openmp_study.py results/openmp_study/實際目錄名稱
+會查核全部配置、原始樣本與分位數、實際 team/probe、列數加總與原始碼快照，
+再更新 derived/。三批分開保留；不要平均 Q1/Q3 或直接當成同一次 90 runs。
+
+來源
+OpenMP OMP_SCHEDULE（只影響 runtime 排程迴圈）
+https://www.openmp.org/spec-html/5.1/openmpse58.html
+OpenMP omp_get_wtime（不同執行緒時間基準未必一致）
+https://www.openmp.org/spec-html/5.1/openmpsu185.html
+Intel i5-13600K 規格（6P、8E、20 threads）
+https://www.intel.com/content/www/us/en/products/sku/230493/intel-core-i513600k-processor-24m-cache-up-to-5-10-ghz/specifications.html
+Microsoft WSL 2 架構（managed VM）
+https://learn.microsoft.com/en-us/windows/wsl/compare-versions

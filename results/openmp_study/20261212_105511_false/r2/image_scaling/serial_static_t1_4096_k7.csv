@@ -1,0 +1,2 @@
+implementation,width,height,kernel,sigma,schedule,chunk,requested_threads,team_threads,team_measurement,runs,warmup,median_ms,q1_ms,q3_ms,mpixels_per_second,max_absolute,relative_l2,proc_bind,places
+serial,4096,4096,7,1.166666627,none,0,1,1,probe,30,3,455.534621000,452.361879000,457.230935500,36.829727592,0.000000000e+00,0.000000000e+00,"false","threads"

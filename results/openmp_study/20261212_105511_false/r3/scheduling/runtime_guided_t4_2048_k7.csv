@@ -1,0 +1,2 @@
+implementation,width,height,kernel,sigma,schedule,chunk,requested_threads,team_threads,team_measurement,runs,warmup,median_ms,q1_ms,q3_ms,mpixels_per_second,max_absolute,relative_l2,proc_bind,places
+openmp_runtime,2048,2048,7,1.166666627,guided,1,4,4,each_call,30,3,25.727856000,25.037915000,28.249000250,163.025788080,0.000000000e+00,0.000000000e+00,"false","threads"

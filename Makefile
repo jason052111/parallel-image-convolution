@@ -20,7 +20,7 @@ MAKE_BUILD_DIR := mkdir -p build
 endif
 
 .PHONY: all test openmp-test cuda cuda-test cuda-shared-test cuda-blocks cuda-block-test \
-        plots check-results check-report report-data report-package
+        plots check-results check-report report-data report-package report-pdf openmp-study openmp-study-test
 
 all: build/convolution$(EXE)
 
@@ -44,6 +44,15 @@ test: build/test_convolution$(EXE) build/test_openmp_matrix$(EXE)
 
 openmp-test: build/test_openmp_matrix$(EXE)
 	./build/test_openmp_matrix$(EXE)
+
+# Separate schedule experiment: preserve the original schedule(static) kernel.
+openmp-study: build/openmp_study$(EXE)
+
+build/openmp_study$(EXE): src/benchmark_openmp.cpp $(CPU_IMPL) $(CPU_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) src/benchmark_openmp.cpp $(CPU_IMPL) -o $@
+
+openmp-study-test: build/openmp_study$(EXE)
+	./build/openmp_study$(EXE) self-test
 
 build/test_cuda_basic: tests/test_cuda_basic.cpp $(CUDA_IMPL) $(CUDA_HEADERS) | build
 	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -Xcompiler=-fopenmp tests/test_cuda_basic.cpp $(CUDA_IMPL) -o $@
@@ -86,3 +95,9 @@ report-data:
 
 report-package:
 	$(PYTHON) scripts/package_report.py
+
+# Run in WSL after report-data; requires XeLaTeX and the existing report fonts.
+report-pdf:
+	$(PYTHON) -c "from pathlib import Path; Path('output/pdf').mkdir(parents=True, exist_ok=True)"
+	cd docs/final_report && xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../output/pdf final_report.tex
+	cd docs/final_report && xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../output/pdf final_report.tex

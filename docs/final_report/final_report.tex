@@ -15,6 +15,7 @@
 \setlength{\emergencystretch}{2em}
 \newcommand{\EtoE}{\textit{end-to-end}}
 \input{results.tex}
+\input{openmp_results.tex}
 
 \title{基於 OpenMP 與 CUDA 的平行影像卷積效能分析}
 \subtitle{固定高斯卷積的擴展性、資料傳輸與分塊設計}
@@ -25,7 +26,7 @@
 
 \begin{document}
 \begin{abstract}
-We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian convolution under a common numerical contract. Experiments vary image size, filter size, thread count, and block shape. At 2048 by 2048 with a 7 by 7 filter, 16-thread OpenMP achieves 6.94-fold speedup. For 4096 by 4096, shared-memory CUDA achieves 21.15-fold steady-state speedup including transfers. Three repeated block comparisons show that faster kernels do not consistently reduce end-to-end time. These results emphasize timing scope and measurement variation when evaluating parallel image processing.
+We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian convolution. Three additional CPU batches show 7.75--7.85-fold speedup with 16 threads. Dynamic scheduling reduces elapsed time by 12.4--14.7\% relative to runtime static scheduling and narrows thread completion differences. CPU image-size comparisons now include 16 threads, with historical GPU measurements identified separately. Kernel, transfer, and repeated block experiments show that faster kernels do not consistently reduce end-to-end time. The results emphasize scheduling, timing scope, and measurement variation.
 \end{abstract}
 \keywords{影像卷積、高斯模糊、OpenMP、CUDA、shared memory、效能分析}
 \maketitle
@@ -40,7 +41,7 @@ We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian c
 
 課程 HW6 要求使用 OpenCL 實作影像卷積，以 zero-padding 處理邊界，並與提供的循序程式比較\cite{hw6}。本專題與該作業具有相同的逐像素卷積結構；將 OpenCL 改成 CUDA 本身並非演算法創新。我們的延伸在於 CPU 執行緒擴展性、GPU 分塊資料重用，以及不同計時範圍與重複批次的系統性比較。為避免不同問題設定干擾解讀，本文不直接使用 HW6 的時間作為效能基準。
 
-本文回答三個問題。第一，在固定工作量下，OpenMP 執行緒數增加時，加速比與效率如何變化？第二，僅計算 GPU kernel 與包含主機／裝置傳輸時，效能結論有何差異？第三，shared memory 與 block 形狀帶來的改善，是否在不同濾波器與重複批次中一致？我們以實測資料描述這些差異，不將本次實作視為卷積的最佳可能效能。
+本文回答三個問題。第一，OpenMP 執行緒數及排程如何影響加速比、效率與完成時間差？第二，僅計算 GPU kernel 與包含主機／裝置傳輸時，效能結論有何差異？第三，shared memory 與 block 形狀帶來的改善，是否在不同濾波器與重複批次中一致？我們以實測資料描述這些差異，不將本次實作視為卷積的最佳可能效能。
 
 \section{Proposed Solution（問題與系統設計）}
 
@@ -101,9 +102,9 @@ We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian c
 
 我們使用 C++17 管理共同資料結構。Serial 以輸出列、輸出行、遮罩列、遮罩行四層迴圈計算，作為數值與效能基準。OpenMP 保留相同的每像素計算順序，對最外層影像列使用 \texttt{parallel for schedule(static)}。每個執行緒讀取共同輸入與權重，並寫入互不重疊的輸出列，無須鎖定或執行跨執行緒的像素加總。
 
-各列具有相同的 $Wk^2$ 次乘加工作，static 分配可減少動態排程成本。對本次強擴展性測試的 $H=2048$ 與 $p=1,2,4,8,16$，每個執行緒分配到的列數相同；這是工作數量的平衡，尚不能證明各執行緒的實際完成時間相同。我們沒有量測每個執行緒的時間，也未控制 CPU affinity。
+各列具有相同的 $Wk^2$ 次乘加工作，但列數均分不保證完成時間相同。我們保留原版 static，另外建立共用 \texttt{schedule(runtime)} 迴圈，以 \texttt{omp\_set\_schedule} 比較 static、dynamic,1、dynamic,16 與 guided，後者最小 chunk 為一列。chunk 單位皆為影像列。原版與 runtime static 的程式路徑不同，因此排程改善只在同一個 runtime 迴圈內比較\cite{ompschedule}。
 
-程式關閉 OpenMP 動態調整，CSV 的 threads 欄位記錄設定的最大執行緒數。另以正確性矩陣測試探查實際建立的 team；此檢查不代表每次效能量測均另行記錄了 team 大小或實體核心映射。
+補測關閉動態調整並明確設定執行緒數。原版另以計時外的 team probe 檢查，runtime 版本則在每次呼叫確認實際 team。診斷版本分開執行，記錄列數及 barrier 前的完成時間，使用共同的 \texttt{steady\_clock} 起點及 \texttt{nowait}，避免隱含 barrier 掩蓋先完成者的差異。同步點停留時間包含等待與同步成本。正式效能比較使用未插入這些探針的版本。
 
 \subsection{CUDA Basic}
 
@@ -162,9 +163,10 @@ CPU 與 CUDA 的主機程式均使用最佳化編譯，未明確啟用 fast-math
   \toprule
   實驗 & 固定條件與變動因素 \\
   \midrule
-  影像大小 & $k=7$；邊長 256、512、1024、2048、4096；Serial、OpenMP 1/2/4、兩種 CUDA \\
+  影像大小 & $k=7$；邊長 256、512、1024、2048、4096；CPU 補測 Serial、OpenMP 4/16，三批；GPU 為原主實驗 \\
   濾波器大小 & $2048^2$；$k=3,7,15,31$；Serial、OpenMP 1/2/4、兩種 CUDA \\
-  CPU 強擴展性 & $2048^2$、$k=7$；OpenMP 1/2/4/8/16 \\
+  CPU 強擴展性 & $2048^2$、$k=7$；原版 static 1/2/4/6/8/12/16，三批 \\
+  排程與診斷 & $2048^2$、$k=7$；4/6/8/12/16，四種排程，另分開記錄各執行緒，三批 \\
   block 比較 & $2048^2$；$k=3,7,15,31$；兩種 CUDA、兩種形狀 \\
   block 重測 & $2048^2$；$k=7,31$；兩種 CUDA、兩種形狀、三批次 \\
   傳輸分項 & $2048^2$、$k=7$、$16\times16$；兩種 CUDA \\
@@ -173,7 +175,7 @@ CPU 與 CUDA 的主機程式均使用最佳化編譯，未明確啟用 fast-math
  \end{tabularx}
 \end{table}
 
-相較提案，實際輸入以生成影像為主，尚未加入真實影像讀取。沒有保存全部浮點影像輸出；PGM 僅供視覺檢視，不用於誤差計算。早期主實驗保存時間摘要，傳輸分項與新 block 重測另保存每次時間。新增三批次 block 重測，以檢查單批比較是否穩定。記憶體頻寬、occupancy、每執行緒完成時間與實體核心配置未直接量測，相關原因只能列為待驗證的解釋。
+相較提案，實際輸入以生成影像為主，尚未加入真實影像讀取。PGM 僅供視覺檢視，不用於浮點誤差計算。早期主實驗保存摘要；傳輸分項、block 重測與 CPU 補測另保存逐次時間。CPU 補測在 2026 年 12 月 12 日完成，每組三批，第 2 批反轉順序，第 3 批調整排程順序。記憶體頻寬、occupancy 與實體 P/E 核心映射仍未直接量測。
 
 \subsection{計時範圍、暖機與統計}
 
@@ -187,7 +189,7 @@ CPU 與 CUDA 的主機程式均使用最佳化編譯，未明確啟用 fast-math
 
 本文的 \EtoE{} 指「預先配置緩衝區的穩態處理時間」，不包括程序啟動、CUDA 初始化、明確記憶體配置及 I/O，並非首次執行程式到取得檔案的總延遲。主機使用一般 \texttt{vector} 記憶體，未採 pinned memory、非同步傳輸或傳輸／計算重疊。H2D、kernel、D2H 與含傳輸時間是分開階段取得的樣本，其中位數不可直接相加視為同一次呼叫的分解。
 
-每組 30 次時間排序後，以線性插值計算中位數、Q1 與 Q3；時間圖誤差棒為該批次的 Q1--Q3，並非信賴區間。加速比與 OpenMP 平行效率為
+每組 30 次時間排序後，以線性插值計算中位數、Q1 與 Q3。單批誤差棒為 Q1--Q3，並非信賴區間；新增 CPU 圖另逐批畫點，影像比較圖則使用三批中位數的中位數及批次範圍，不合併成 90 次樣本。加速比與 OpenMP 平行效率為
 \begin{equation}
  S_p=\frac{T_{\rm serial}}{T_p},\qquad E_p=\frac{S_p}{p}.
 \end{equation}
@@ -205,7 +207,7 @@ GPU 分別使用 kernel 與含傳輸時間計算加速比，這兩者回答不�
 
 CPU 測試包含權重正規化、已知邊界答案、常數影像、單位濾波器及非對稱遮罩。新增的 OpenMP 矩陣含 14 種情境，對 1/2/4/8/16 個執行緒共做 70 次比較，涵蓋非方形、單列、單行、單像素及濾波器大於影像等案例。CUDA 兩種 block 均以相同數值規格測試，包含不完整 block、非對稱遮罩及 shared memory 超限拒絕。
 
-主實驗、傳輸分項及重測使用不同檔案，本文不將其樣本混合。block 重測共有 $3\times2\times2\times2=24$ 個設定，每個設定保存四種範圍各 30 次，合計 2880 筆；第二批次反轉 block 形狀的測試順序。加上傳輸分項的 240 筆，報告產生程式核對了 3120 筆逐次時間與摘要的一致性，並檢查 114 個 CSV 來源的內容或既有圖表來源雜湊。三批次數量有限，沒有進行顯著性檢定。
+主實驗、傳輸分項及重測使用不同檔案，本文不混合樣本。原報告核對 3120 筆 block／傳輸時間與 114 個 CSV 來源。CPU 補測另含 129 組效能配置、3870 筆時間，以及 16560 筆各執行緒紀錄；腳本檢查配置完整性、實際 team／probe、每次列數加總與原始樣本分位數。排程程式另通過 336 次 runtime／診斷版本與 Serial 的小影像比對。三批次數量有限，沒有進行顯著性檢定。
 
 \section{Experimental Results（結果與分析）}
 
@@ -213,67 +215,112 @@ CPU 測試包含權重正規化、已知邊界答案、常數影像、單位濾�
 
 OpenMP 矩陣的 70 次比較中，最大絕對誤差與相對 $L_2$ 誤差均為 0。CUDA 效能測試的已記錄結果皆通過 $10^{-4}$ 門檻，所選資料的最大絕對誤差至多約 $2.38\times10^{-7}$。這些結果支持本次測試情境下的數值一致性，並不等同於對所有可能輸入的形式化證明。
 
-\subsection{影像尺寸：GPU 含傳輸時間仍低於 CPU}
+\subsection{影像尺寸：補上 OpenMP 16 threads}
 
-表~\ref{tab:image}及圖~\ref{fig:image}使用主實驗檔案，固定 $k=7$，GPU 使用 $16\times16$ block。Serial 的影像邊長由 256 增加到 4096 時，像素數增加 256 倍，時間由 2.002 ms 增加至 527.831 ms，約 264 倍，與直接卷積隨影像面積成長的趨勢一致。
+表~\ref{tab:image}及圖~\ref{fig:image}固定 $k=7$，CPU 使用本次三批補測，CUDA 使用原主實驗的 $16\times16$ block。CPU 欄為三批各自 30 次中位數的中位數，GPU 欄為原批次中位數；兩者量測時段不同。這個絕對時間比較補上原圖缺少的 OMP16，但不構成相同系統狀態下的配對實驗。
 
 \begin{table}[t]
- \caption{影像尺寸主實驗的時間中位數（ms），$k=7$。GPU 欄為含傳輸時間，OMP4 為四個執行緒。}
+ \caption{影像尺寸與處理時間（ms），$k=7$。CPU 為新三批中位數的中位數；GPU 為原主實驗含傳輸中位數，時段不同。}
  \label{tab:image}
  \centering\small
- \begin{tabular}{@{}rrrrr@{}}
+ \begin{tabular}{@{}rrrrrr@{}}
   \toprule
-  邊長 & Serial & OMP4 & Basic & Shared \\
+  邊長 & Serial & OMP4 & OMP16 & Basic & Shared \\
   \midrule
-  \ReportImageRows
-  \bottomrule
- \end{tabular}
-\end{table}
-
-\begin{figure}[t]
- \centering
- \includegraphics[width=\columnwidth]{image_time_k7.png}
- \caption{影像尺寸主實驗，$k=7$。縱軸為對數刻度；CPU 完整呼叫時間與 GPU 含傳輸時間比較，誤差棒為各批 Q1--Q3。}
- \label{fig:image}
-\end{figure}
-
-四執行緒 OpenMP 的加速比介於約 2.87--3.81。兩種 CUDA 的含傳輸時間在五個尺寸均低於四執行緒 OpenMP；即使在最小的 $256^2$，Basic 與 Shared 相對 Serial 仍有 9.20 與 8.33 倍加速。因此，本次範圍沒有觀察到 CPU/GPU 的時間交會點，不能據此推論更小影像或首次呼叫的結果。
-
-在 $4096^2$，Shared 含傳輸時間為 24.962 ms，相對 Serial 加速 21.15 倍，相對 OMP4 約 5.62 倍；kernel 則僅約 0.888 ms。若只用 kernel 計算，相對 Serial 約為 594.53 倍。兩個數字分別對應資料已在裝置上及每次從主機送入再取回的情境，報告 GPU 加速時必須指明範圍。
-
-Shared 的含傳輸結果並非每個尺寸都優於 Basic。例如 $2048^2$ 主實驗中，Shared 的 kernel 較短，但含傳輸時間為 7.673 ms，高於 Basic 的 6.986 ms。不同版本分開執行，這個差距包含批次波動，無法直接解讀為 shared memory 使傳輸變慢。
-
-\subsection{OpenMP 強擴展性與效率遞減}
-
-固定 $2048^2$、$k=7$ 時，表~\ref{tab:omp}與圖~\ref{fig:omp}顯示，時間從 1 thread 的 130.591 ms 降至 16 threads 的 19.229 ms。以獨立 Serial 時間 133.518 ms 為基準，16 threads 加速 6.94 倍，但效率只剩 43.4\%；從 4 增加到 8、16 threads 仍有改善，收益卻逐步減少。
-
-\begin{table}[t]
- \caption{OpenMP 強擴展性，$2048^2$、$k=7$。加速比使用同一份獨立 Serial 中位數 133.518 ms。}
- \label{tab:omp}
- \centering\small
- \begin{tabular}{@{}rrrr@{}}
-  \toprule
-  Threads & 時間（ms） & 加速比 & 效率（\%） \\
-  \midrule
-  \ReportOmpRows
+  \ReportImageStudyRows
   \bottomrule
  \end{tabular}
 \end{table}
 
 \begin{figure*}[t]
  \centering
- \includegraphics[width=.92\textwidth]{openmp_scaling_2048_k7.png}
- \caption{OpenMP 加速比與平行效率。執行緒數為程式設定值，不代表已確認的實體核心數；虛線為理想線性參考。}
+ \includegraphics[width=.92\textwidth]{image_time_cpu16_k7.png}
+ \caption{含 OMP16 的絕對時間比較，$k=7$。CPU 為新三批中位數及批次範圍；GPU 為原主實驗中位數及 Q1--Q3。兩類誤差棒定義及量測時段不同，未混用共同 Serial 基準計算加速比。}
+ \label{fig:image}
+\end{figure*}
+
+在 $256^2$，新 OMP16 三批中位數介於 0.242--0.249 ms，原 Basic／Shared 含傳輸中位數為 0.217／0.240 ms，時間接近且量測區間重疊，不宜宣稱穩定的 GPU 優勢。$4096^2$ 的 OMP16 為 58.481--59.660 ms，原 GPU 含傳輸 Basic／Shared 為 28.909／24.962 ms，呈現不同量級的差距，但仍應保留跨時段限制。
+
+原 $4096^2$ 主實驗以其 Serial 527.831 ms 計算，Shared 含傳輸加速 21.15 倍，僅看 kernel 0.888 ms 則為 594.53 倍。這些歷史比值仍只對應原批次，不能把新 CPU 基準代入後當成同批比較。Shared 的含傳輸結果也沒有在每個尺寸都優於 Basic；$2048^2$ 原主實驗中兩者為 7.673 與 6.986 ms，差異包含獨立執行與系統波動。
+
+\subsection{OpenMP 強擴展性與效率遞減}
+
+固定 $2048^2$、$k=7$ 時，表~\ref{tab:omp}與圖~\ref{fig:omp}使用原版 static 的新三批結果，補齊 6 與 12 threads。16 threads 為 15.095--15.252 ms，以各批 Serial 為基準加速 7.75--7.85 倍，效率為 48.4--49.1\%。先前 6.94 倍、43.4\% 屬舊批次，不與新資料合併；兩批差異也不是程式最佳化的證據。
+
+\begin{table}[t]
+ \caption{原版 static 新三批強擴展性，$2048^2$、$k=7$。時間為三批中位數的中位數；加速比與效率為逐批計算的範圍，各自使用該批 Serial。}
+ \label{tab:omp}
+ \centering\small
+ \begin{tabular}{@{}rrrr@{}}
+  \toprule
+  Threads & 時間（ms） & 加速比 & 效率（\%） \\
+  \midrule
+  \ReportOmpStudyRows
+  \bottomrule
+ \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.92\textwidth]{openmp_scaling_study_k7.png}
+ \caption{原版 static 新三批加速比與效率。每條線保留該批 30 次的中位數，各自對應同批 Serial；虛線為理想線性參考，執行緒數不代表實體核心數。}
  \label{fig:omp}
 \end{figure*}
 
-OpenMP 1 thread 比 Serial 略快，使效率約 102.2\%。這是兩條程式路徑及獨立批次的中位數比較，不表示一個執行緒產生額外平行能力。另在 $4096^2$ 的三組重測中，也觀察到 OpenMP 1 thread 比 Serial 快約 3.8--5.0\%；目前沒有組合語言、時脈與硬體計數器證據，尚不能確認差異來自編譯、快取或其他系統因素。
+執行緒增加仍縮短時間，但未接近理想的 16 倍。此處以執行緒數正規化的效率，不假設各執行緒具有相同實體運算能力。i5-13600K 有 6 個 P-core 與 8 個 E-core、共 20 個硬體執行緒\cite{intel13600k}；WSL 2 運行於 managed VM\cite{wsl2}，guest CPU ID 及 OpenMP 執行緒數不能直接識別 host P/E 配置。因此，6 threads 也不能等同於只使用 6 個 P-core。
 
-本次 static 排程讓列數平均分配，但效率遞減仍可能涉及記憶體系統、平行區域成本及 WSL／主機排程等因素。這些是待驗證的解釋；現有時間曲線能確認擴展效益降低，無法單獨證明已達記憶體頻寬上限或某種核心配置造成瓶頸。
+\subsection{排程比較與每執行緒完成時間}
+
+四種 runtime 排程共用相同乘加、索引與邊界計算。表~\ref{tab:schedules}及圖~\ref{fig:schedules}列出 4/6/8/12/16 threads 的三批結果。4 threads 的 dynamic,1 耗時減少約 0.1--5.5\%，6/8/12 threads 則分別約 18.3--31.1\%、18.4--26.9\%、16.6--20.1\%。改善並非所有執行緒數都相同，也未透過固定 host 核心驗證原因。
+
+\begin{table}[t]
+ \caption{Runtime 排程時間（ms）。各欄為三批各自中位數的中位數；D1／D16 表示 dynamic 的一列／十六列 chunk。}
+ \label{tab:schedules}
+ \centering\small
+ \begin{tabular}{@{}rrrrr@{}}
+  \toprule
+  Threads & Static & D1 & D16 & Guided \\
+  \midrule
+  \ReportScheduleStudyRows
+  \bottomrule
+ \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+ \centering
+ \includegraphics[width=\columnwidth]{openmp_scheduling_study_k7.png}
+ \caption{未插入執行緒探針的排程比較。顏色表示排程，線型與標記表示三個批次，未合併成 90 次時間。}
+ \label{fig:schedules}
+\end{figure}
+
+\begin{table}[t]
+ \caption{16 threads 的逐批排程時間（ms）與 D1 相對 runtime static 的耗時減少百分比 $100(1-T_{D1}/T_S)$。}
+ \label{tab:schedulebatches}
+ \centering\small
+ \setlength{\tabcolsep}{3pt}
+ \begin{tabular}{@{}rrrrrr@{}}
+  \toprule
+  批次 & Static & D1 & D16 & Guided & 減少（\%） \\
+  \midrule
+  \ReportScheduleBatchRows
+  \bottomrule
+ \end{tabular}
+\end{table}
+
+16 threads 的 dynamic,1 三批均比 runtime static 更快，耗時減少 12.4--14.7\%，如表~\ref{tab:schedulebatches}。分開執行的診斷顯示，static 各執行緒固定分配 128 列，但每次最晚與最早完成的時間差，其中位數三批為 4.892、5.362、4.025 ms；dynamic,1 則為 0.101、0.095、0.093 ms。圖~\ref{fig:threadbalance}同時呈現第 1 批各執行緒的完成時間中位數及逐批完成時間差。
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.94\textwidth]{openmp_thread_balance_k7.png}
+ \caption{獨立診斷 pass，$2048^2$、$k=7$、16 threads。左圖每點為該執行緒 30 次完成時間的中位數；執行緒 ID 僅在各自程序內有效。右圖先逐次計算最晚減最早完成時間，再取該批中位數；這些診斷時間不取代正式效能量測。}
+ \label{fig:threadbalance}
+\end{figure*}
+
+dynamic,1 的列數依執行進度改變，例如第 1 批各次／各執行緒的列數介於 87--192；static 固定 128。正式耗時下降與診斷完成時間差縮小，共同支持「此環境中的負載／執行進度不平均可藉動態分配改善」。但 OS 干擾、SMT、時脈與執行緒移動均可能影響結果，尚不能把個別執行緒標為 E-core。原版 static 與 runtime static 的時間另存為控制比較，不拿兩條路徑之間的差異當成排程改善。
 
 \subsection{濾波器大小：計算改善與整體改善不同}
 
-表~\ref{tab:kernel}與圖~\ref{fig:kernel}固定影像為 $2048^2$。當 $k$ 從 3 增至 31，Serial 時間由 33.999 ms 增至 1904.969 ms；Basic kernel 由 0.095 ms 增至 6.799 ms。計算次數隨 $k^2$ 增加，但迴圈控制、索引、快取及固定成本也影響實際比例，因此時間不必與 $k^2$ 完全等比。
+表~\ref{tab:kernel}保留原濾波器實驗，固定影像為 $2048^2$。當 $k$ 從 3 增至 31，Serial 時間由 33.999 ms 增至 1904.969 ms；Basic kernel 由 0.095 ms 增至 6.799 ms。計算次數隨 $k^2$ 增加，但迴圈控制、索引、快取及固定成本也影響實際比例，因此時間不必與 $k^2$ 完全等比。
 
 \begin{table*}[t]
  \caption{濾波器大小主實驗（$2048^2$），全部為時間中位數（ms）。兩種 CUDA 均使用 $16\times16$ block。}
@@ -287,13 +334,6 @@ OpenMP 1 thread 比 Serial 略快，使效率約 102.2\%。這是兩條程式路
   \bottomrule
  \end{tabular}
 \end{table*}
-
-\begin{figure}[t]
- \centering
- \includegraphics[width=\columnwidth]{kernel_size_2048.png}
- \caption{固定 $2048^2$ 的濾波器大小主實驗。GPU 為含傳輸時間，縱軸為對數刻度，誤差棒為 Q1--Q3。}
- \label{fig:kernel}
-\end{figure}
 
 Shared 相對 Basic 的 kernel 加速比，在 $k=3,7,15,31$ 分別約為 1.07、1.51、1.35、1.55。這些結果與輸入資料重用可減少重複 global memory 讀取的設計目標一致，但改善幅度沒有隨 $k$ 單調上升；較大的 halo 與同步、索引等成本也需要考量，尚未透過 profiler 分離其影響。
 
@@ -325,14 +365,7 @@ Shared 相對 Basic 的 kernel 加速比，在 $k=3,7,15,31$ 分別約為 1.07�
 
 新批次含傳輸時間比原主實驗的約 7 ms 更短。我們保留兩批結果，沒有選取較快數值取代主曲線。由於環境狀態與量測時間不同，無法單從這個差異推斷是某項程式最佳化的效果。原始環境快照也不足以完整還原背景工作、溫度與時脈的變動。
 
-CUDA 初始化以十個新程序量測裝置選擇及完成同步的 API 區間，即先呼叫 \texttt{cudaSetDevice(0)}，接著呼叫 \texttt{cudaDevice}\allowbreak\texttt{Synchronize()}。中位數為 160.715 ms，範圍 143.539--221.956 ms，如圖~\ref{fig:startup}。這個區間不包含 OS 程序啟動、明確配置緩衝區或第一次實際卷積。初始化量級高於本研究許多穩態處理時間，說明單次使用與長時間重複使用 GPU 的成本模型不同；本文沒有完整量測首次應用延遲，也不把不同實驗的中位數直接相加作為首次延遲估計。
-
-\begin{figure}[t]
- \centering
- \includegraphics[width=\columnwidth]{cuda_startup.png}
- \caption{十個新程序的 CUDA 初始化 API 時間。虛線為中位數，陰影為 Q1--Q3；與穩態卷積時間分開報告。}
- \label{fig:startup}
-\end{figure}
+CUDA 初始化以十個新程序量測裝置選擇及完成同步的 API 區間，即 \texttt{cudaSetDevice(0)} 與 \texttt{cudaDeviceSynchronize()}。中位數為 160.715 ms，範圍 143.539--221.956 ms。此區間不包含 OS 程序啟動、明確配置緩衝區或第一次實際卷積；不能把不同實驗的中位數直接相加當成首次應用延遲。
 
 \subsection{block 形狀的三批重測}
 
@@ -365,11 +398,11 @@ Shared 在 $k=31$ 時，$32\times8$ 的 kernel 三批均較快，中位數比約
 
 \subsection{限制與可重現性}
 
-本研究使用單一機器與固定生成影像；主要曲線各設定只有一批，三批重測也不足以估計所有環境下的變異。測試期間未鎖定 GPU 時脈、獨占裝置、固定 CPU affinity 或完整記錄背景負載。不同時段的環境快照只能提供參考，不能當作效能差異的完整原因。
+本研究使用單一機器與固定生成影像；GPU 主曲線各設定只有一批，新 CPU 與 block 比較各有三批，仍不足以估計所有環境下的變異。測試期間未鎖定 GPU 時脈、獨占裝置或完整記錄背景負載。CPU 補測明確使用 \texttt{OMP\_PROC\_BIND=false}，未固定實體核心；CPU／GPU 圖來自不同時段，不作同期因果比較。
 
-我們未量測實際 DRAM 流量、快取命中、occupancy 與每執行緒完成時間，因此對頻寬或硬體排程的說明保留為假設。固定規格讓實作間比較較容易解釋，但 Serial 未做完整向量化調校，也沒有與可分離高斯濾波或成熟函式庫比較。本文的倍數是相對此基準的結果，不能代表 GPU 相對所有 CPU 方法的優勢。
+我們量測各執行緒的完成時間與列數，但沒有實際 DRAM 流量、快取命中、occupancy 或 host P/E 映射。完成時間差支持進度不平均，無法單獨證明頻寬飽和或特定核心造成瓶頸。Serial 未做完整向量化調校，也沒有與可分離高斯濾波或成熟函式庫比較；本文倍數僅相對此基準。
 
-程式、CSV、環境紀錄、圖表與來源雜湊保存在專案 repository\footnote{\url{https://github.com/jason052111/parallel-image-convolution}}。分析腳本 \path{scripts/prepare_report.py} 會重新核對報告資料，產生表格、來源清單與重測圖。新實驗記錄的 Git HEAD 為 \texttt{450726a}，另保存實際原始碼雜湊；執行時有尚未提交的修改，因此該 HEAD 不能單獨代表完整實驗狀態。重現時應同時核對程式、編譯指令及資料來源。
+程式、CSV、環境紀錄、圖表與來源雜湊保存在專案 repository\footnote{\url{https://github.com/jason052111/parallel-image-convolution}}。\path{scripts/prepare_report.py} 連同新增 OpenMP 分析程式核對表格、原始樣本及來源雜湊。CPU 資料選用 \path{results/openmp_study/20261212_105511_false}，保存當次原始碼快照、編譯指令、Git 狀態與環境，避免只依賴執行時尚未包含全部修改的 HEAD。各批資料分開保留。
 
 \section{Related Work（相關研究比較）}
 
@@ -402,13 +435,15 @@ Hartung 等人\cite{hartung2012}為天文影像減法實作隨位置變化的卷
 
 \section{Conclusions（結論與後續工作）}
 
-我們完成四種直接高斯卷積實作，並在相同輸入、資料型別及邊界規則下比較效能。固定 $2048^2$、$k=7$ 時，16 threads OpenMP 相對 Serial 加速 6.94 倍，效率為 43.4\%，顯示執行緒增加仍有收益，但未達線性擴展。在 $4096^2$、$k=7$ 主實驗中，Shared CUDA 含傳輸加速 21.15 倍；只看 kernel 的倍數大得多，說明計時範圍會實質改變加速效果的解讀。
+我們完成四種直接高斯卷積實作。新三批補測中，固定 $2048^2$、$k=7$ 的原版 static 在 16 threads 加速 7.75--7.85 倍，效率 48.4--49.1\%。同條 runtime 迴圈改用 dynamic,1，使耗時減少 12.4--14.7\%；分開診斷的完成時間差也明顯縮小，支持動態分配改善執行進度不平均，但尚未識別實體 P/E 因果關係。
+
+CPU／GPU 絕對時間圖已加入 OMP16，並標明新 CPU 與原 GPU 的不同時段。小影像時間接近，不作穩定優勢宣稱；原 $4096^2$ 主實驗的 Shared CUDA 含傳輸仍為相對原 Serial 的 21.15 倍。計時範圍與量測批次會實質改變比較的解讀。
 
 shared memory 在本次主要設定中縮短了 kernel，但整體時間沒有一致改善。三批 block 重測進一步顯示，$k=31$ 的 Shared 使用 $32\times8$ 時 kernel 均較快，含傳輸時間卻均未優於 $16\times16$。因此，參數選擇應對應實際資料位置與處理流程，並保留重複量測，而非僅比較單一 kernel 中位數。
 
 後續可在固定負載與時脈條件下增加重複批次，使用 profiler 檢查記憶體流量與 occupancy，並補上真實影像、完整首次呼叫延遲及原始浮點輸出。高斯濾波可分離的演算法、較完整的 CPU 向量化與傳輸重疊也值得比較；若改變演算法，應另設共同基準，清楚分開演算法改善與平行化帶來的效果。
 
-\begin{thebibliography}{4}
+\begin{thebibliography}{7}
 \bibitem{park2011}
 In Kyu Park, Nitin Singhal, Man Hee Lee, Sungdae Cho, and Chris W. Kim.
 2011. Design and Performance Evaluation of Image Processing Algorithms on GPUs.
@@ -434,5 +469,20 @@ NYCU Parallel Programming Course.
 2026. Programming Assignment VI: OpenCL Programming.
 Accessed December 5, 2026.
 \url{https://nycu-sslab.github.io/PP-f26/assignments/HW6/}
+
+\bibitem{ompschedule}
+OpenMP Architecture Review Board. 2020.
+OpenMP API Specification 5.1, Section 6.1: OMP\_SCHEDULE.
+\url{https://www.openmp.org/spec-html/5.1/openmpse58.html}
+
+\bibitem{intel13600k}
+Intel. Intel Core i5-13600K Processor Specifications.
+Accessed December 12, 2026.
+\url{https://www.intel.com/content/www/us/en/products/sku/230493/intel-core-i513600k-processor-24m-cache-up-to-5-10-ghz/specifications.html}
+
+\bibitem{wsl2}
+Microsoft. Comparing WSL Versions.
+Accessed December 12, 2026.
+\url{https://learn.microsoft.com/en-us/windows/wsl/compare-versions}
 \end{thebibliography}
 \end{document}
