@@ -1,0 +1,8 @@
+ M Makefile
+ M README.md
+?? docs/openmp_study.txt
+?? output/slides/
+?? results/openmp_study/
+?? scripts/check_openmp_study.py
+?? scripts/run_openmp_study.sh
+?? src/benchmark_openmp.cpp

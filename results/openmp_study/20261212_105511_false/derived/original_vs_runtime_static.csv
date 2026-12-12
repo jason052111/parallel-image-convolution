@@ -1,0 +1,16 @@
+round,width,height,kernel,threads,median_ms,source,original_static_ms,original_over_runtime_ratio,original_source
+1,2048,2048,7,4,28.0872835,r1/scheduling/runtime_static_t4_2048_k7.csv,33.2973895,1.1854969705418468,r1/static_scaling/original_static_t4_2048_k7.csv
+1,2048,2048,7,6,26.4272905,r1/scheduling/runtime_static_t6_2048_k7.csv,31.723051,1.2003898394351098,r1/static_scaling/original_static_t6_2048_k7.csv
+1,2048,2048,7,8,23.4778945,r1/scheduling/runtime_static_t8_2048_k7.csv,26.9282345,1.1469612192013214,r1/static_scaling/original_static_t8_2048_k7.csv
+1,2048,2048,7,12,18.2029925,r1/scheduling/runtime_static_t12_2048_k7.csv,20.0182405,1.0997225044178862,r1/static_scaling/original_static_t12_2048_k7.csv
+1,2048,2048,7,16,14.6751115,r1/scheduling/runtime_static_t16_2048_k7.csv,15.252256,1.0393281168596231,r1/static_scaling/original_static_t16_2048_k7.csv
+2,2048,2048,7,16,13.98225,r2/scheduling/runtime_static_t16_2048_k7.csv,15.0950755,1.079588442489585,r2/static_scaling/original_static_t16_2048_k7.csv
+2,2048,2048,7,12,17.784948,r2/scheduling/runtime_static_t12_2048_k7.csv,19.928028,1.120499649478874,r2/static_scaling/original_static_t12_2048_k7.csv
+2,2048,2048,7,8,24.199716,r2/scheduling/runtime_static_t8_2048_k7.csv,27.3508685,1.1302144413595598,r2/static_scaling/original_static_t8_2048_k7.csv
+2,2048,2048,7,6,25.5502585,r2/scheduling/runtime_static_t6_2048_k7.csv,28.9913965,1.1346811422671124,r2/static_scaling/original_static_t6_2048_k7.csv
+2,2048,2048,7,4,27.6923435,r2/scheduling/runtime_static_t4_2048_k7.csv,34.3818605,1.2415655793089524,r2/static_scaling/original_static_t4_2048_k7.csv
+3,2048,2048,7,4,29.3437875,r3/scheduling/runtime_static_t4_2048_k7.csv,36.145839,1.231805505679865,r3/static_scaling/original_static_t4_2048_k7.csv
+3,2048,2048,7,6,30.1258375,r3/scheduling/runtime_static_t6_2048_k7.csv,30.1385875,1.0004232247485236,r3/static_scaling/original_static_t6_2048_k7.csv
+3,2048,2048,7,8,24.173455,r3/scheduling/runtime_static_t8_2048_k7.csv,27.1854635,1.1245998348188126,r3/static_scaling/original_static_t8_2048_k7.csv
+3,2048,2048,7,12,17.590875,r3/scheduling/runtime_static_t12_2048_k7.csv,19.9520655,1.134228143852992,r3/static_scaling/original_static_t12_2048_k7.csv
+3,2048,2048,7,16,14.0516315,r3/scheduling/runtime_static_t16_2048_k7.csv,15.1316235,1.0768588330828346,r3/static_scaling/original_static_t16_2048_k7.csv

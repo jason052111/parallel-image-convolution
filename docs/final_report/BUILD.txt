@@ -23,12 +23,14 @@ Overleaf 編譯方式：
   make check-report
 這個檢查不會寫入檔案，只需要 Python 標準函式庫。
 
-要從既有資料重新產生表格及 block 重測圖，可執行：
+要從既有資料重新產生表格、block 重測圖及四張 CPU 補測圖，可執行：
   make report-data
 需要 Matplotlib；如果只產生表格，可執行 python3 scripts/prepare_report.py --no-plot。
 腳本不會更動原始 CSV 或既有八張圖。
-results.tex 由腳本產生；重新測量後，正文中的數字與解讀也須同步核對。
-report_sources.json 記錄所用 CSV 的 SHA-256 與衍生數值。
+results.tex 與 openmp_results.tex 由腳本產生；重新測量後，正文數字也須同步核對。
+report_sources.json 與 openmp_sources.json 記錄 CSV 的 SHA-256 與衍生數值。
+OpenMP 資料明確選用 results/openmp_study/20261212_105511_false；不自動改選最新目錄。
+CPU／GPU 新圖使用不同量測時段，CPU 為三批補測，GPU 為原主實驗。
 
 打包工具放在 scripts/package_report.py，不依賴 build/ 內的暫存檔。
 make report-package 只更新 Overleaf ZIP，不會編譯或改寫 PDF。
@@ -40,4 +42,3 @@ make report-package 只更新 Overleaf ZIP，不會編譯或改寫 PDF。
 張介遠：CUDA Shared、halo 與同步、block 分析、相關簡報與口頭報告。
 
 繳交前請共同審閱全文；若要提交 GitHub，請由你自行選檔、commit 與 push。
-另建議向助教確認此專題相對 HW6 的延伸是否符合課程期待。

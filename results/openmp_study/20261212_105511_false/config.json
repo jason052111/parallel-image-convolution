@@ -1,0 +1,42 @@
+{
+  "ROUNDS": 3,
+  "RUNS": 30,
+  "PROFILE_RUNS": 30,
+  "STUDY_IMAGE": 2048,
+  "STUDY_KERNEL": 7,
+  "WITH_CUDA": 0,
+  "sizes": [
+    256,
+    512,
+    1024,
+    2048,
+    4096
+  ],
+  "static_threads": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    12,
+    16
+  ],
+  "schedule_threads": [
+    4,
+    6,
+    8,
+    12,
+    16
+  ],
+  "schedules": [
+    "static",
+    "dynamic,1",
+    "dynamic,16",
+    "guided"
+  ],
+  "OMP_PROC_BIND": "false",
+  "OMP_PLACES": "threads",
+  "nvcc_command": null,
+  "warmup": 3,
+  "created_utc": "2026-12-12T02:55:11.832984+00:00"
+}

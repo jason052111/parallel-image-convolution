@@ -105,6 +105,8 @@ def main():
     parser.add_argument("--check-only", action="store_true",
                         help="Validate data and saved report tables without writing files")
     args = parser.parse_args()
+    from prepare_openmp_report import build as build_openmp_report
+    build_openmp_report(check_only=args.check_only, plot=not (args.check_only or args.no_plot))
     if not args.check_only:
         REPORT.mkdir(parents=True, exist_ok=True)
     commands = []

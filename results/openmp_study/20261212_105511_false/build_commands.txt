@@ -1,0 +1,2 @@
+mkdir -p build
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -Wpedantic -fopenmp src/benchmark_openmp.cpp src/convolution.cpp -o build/openmp_study

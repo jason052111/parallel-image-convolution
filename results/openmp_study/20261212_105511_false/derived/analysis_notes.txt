@@ -1,0 +1,12 @@
+Each round remains separate. Do not average quartiles or pool 3x30 samples as one run.
+static_scaling/image_scaling call the original schedule(static) kernel.
+scheduling compares the SAME runtime loop across schedules; its baseline is runtime static.
+original_vs_runtime_static is a control for the two code paths, not a scheduling speedup.
+thread profiles are separate instrumented passes, not primary performance measurements.
+finish_offset_ms is recorded BEFORE the loop-end barrier, on one steady_clock time base.
+barrier_span_ms includes waiting plus synchronization overhead; it is not pure CPU idle time.
+guest_cpu_ids_at_endpoints are WSL guest IDs, not verified host P/E core identities.
+Equal CPU IDs at the endpoints do not exclude migration between those samples.
+Thread IDs are local to each process; do not track an OpenMP thread across different files.
+More threads do not imply a known P-only or E-only placement; P/E causality needs host evidence.
+For CPU/GPU charts label GPU kernel and end_to_end separately; keep both scopes.

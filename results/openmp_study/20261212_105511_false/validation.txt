@@ -1,0 +1,1 @@
+PASS: 336 runtime/profile comparisons against serial; 7 thread counts, 4 schedules, 6 boundary/identity/asymmetric cases
