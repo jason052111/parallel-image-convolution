@@ -20,7 +20,7 @@ MAKE_BUILD_DIR := mkdir -p build
 endif
 
 .PHONY: all test openmp-test cuda cuda-test cuda-shared-test cuda-blocks cuda-block-test \
-        plots check-results check-report report-data report-package report-pdf openmp-study openmp-study-test
+        plots check-results check-report report-data report-pdf openmp-study openmp-study-test
 
 all: build/convolution$(EXE)
 
@@ -92,9 +92,6 @@ check-report:
 
 report-data:
 	$(PYTHON) scripts/prepare_report.py
-
-report-package:
-	$(PYTHON) scripts/package_report.py
 
 # Run in WSL after report-data; requires XeLaTeX and the existing report fonts.
 report-pdf:

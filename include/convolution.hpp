@@ -31,7 +31,7 @@ struct ErrorMetrics {
 GaussianKernel make_gaussian_kernel(int size, float sigma = 0.0F);
 Image make_test_image(int width, int height);
 
-// Shared contract for future OpenMP/CUDA front ends:
+// Shared numerical contract for Serial, OpenMP and CUDA:
 // float32, direct 2D convolution, clamp-to-edge, same output dimensions.
 // Allocate output before timing. This function does not allocate memory.
 void convolve_serial(const Image& input, const GaussianKernel& kernel,

@@ -1,0 +1,19 @@
+{
+  "RUNS": 100,
+  "ROUNDS": 4,
+  "TRANSFER_SIZE": 2048,
+  "TRANSFER_KERNEL": 7,
+  "block_x": 16,
+  "block_y": 16,
+  "segment_size": 10,
+  "nvcc_command": "nvcc",
+  "protocol": "Original benchmark, unchanged code and warmups; fresh process per mode; alternating AB/BA batches.",
+  "warmup": {
+    "full_pipeline_before_scopes": 3,
+    "additional_h2d": 3,
+    "d2h": 3,
+    "full_pipeline_before_end_to_end": 3
+  },
+  "timing_scope": "Original four separate phases: h2d, kernel, d2h, end_to_end.",
+  "created_utc": "2026-12-13T15:27:36.666207+00:00"
+}

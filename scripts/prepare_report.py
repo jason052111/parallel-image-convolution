@@ -107,6 +107,8 @@ def main():
     args = parser.parse_args()
     from prepare_openmp_report import build as build_openmp_report
     build_openmp_report(check_only=args.check_only, plot=not (args.check_only or args.no_plot))
+    from prepare_h2d_report import build as build_h2d_report
+    build_h2d_report(check_only=args.check_only)
     if not args.check_only:
         REPORT.mkdir(parents=True, exist_ok=True)
     commands = []

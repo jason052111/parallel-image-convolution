@@ -1,0 +1,2 @@
+PASS: 8 configurations, 3200 raw observations; quantiles, metadata, chronology, source snapshots and output errors verified.
+Tables: /mnt/c/NYCU/Parallel_Programming/Final_Project/results/cuda/transfer_recheck/20261213_232736/derived

@@ -1,0 +1,2 @@
+mkdir -p build
+nvcc -Iinclude -O3 -std=c++17 -arch=sm_89 -Xcompiler=-fopenmp src/main_cuda.cpp src/convolution_cuda.cu src/convolution.cpp -o build/convolution_cuda

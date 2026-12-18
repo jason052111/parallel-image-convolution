@@ -1,0 +1,9 @@
+round,order,mode,width,height,kernel,runs,summary_file,samples_file
+1,1,basic,2048,2048,7,100,r1/basic_2048_k7.csv,r1/basic_2048_k7_samples.csv
+1,2,shared,2048,2048,7,100,r1/shared_2048_k7.csv,r1/shared_2048_k7_samples.csv
+2,1,shared,2048,2048,7,100,r2/shared_2048_k7.csv,r2/shared_2048_k7_samples.csv
+2,2,basic,2048,2048,7,100,r2/basic_2048_k7.csv,r2/basic_2048_k7_samples.csv
+3,1,basic,2048,2048,7,100,r3/basic_2048_k7.csv,r3/basic_2048_k7_samples.csv
+3,2,shared,2048,2048,7,100,r3/shared_2048_k7.csv,r3/shared_2048_k7_samples.csv
+4,1,shared,2048,2048,7,100,r4/shared_2048_k7.csv,r4/shared_2048_k7_samples.csv
+4,2,basic,2048,2048,7,100,r4/basic_2048_k7.csv,r4/basic_2048_k7_samples.csv
