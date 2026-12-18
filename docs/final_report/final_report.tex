@@ -1,6 +1,5 @@
 % !TeX program = xelatex
 % Compile from this directory with XeLaTeX twice.
-% Overleaf: upload the prepared ZIP and select XeLaTeX.
 \documentclass[sigconf,nonacm,9pt]{acmart}
 \usepackage[UTF8,fontset=none,scheme=plain]{ctex}
 \setCJKmainfont{bsmi00lp.ttf}[AutoFakeBold=2]
@@ -16,6 +15,7 @@
 \newcommand{\EtoE}{\textit{end-to-end}}
 \input{results.tex}
 \input{openmp_results.tex}
+\input{h2d_results.tex}
 
 \title{基於 OpenMP 與 CUDA 的平行影像卷積效能分析}
 \subtitle{固定高斯卷積的擴展性、資料傳輸與分塊設計}
@@ -26,7 +26,7 @@
 
 \begin{document}
 \begin{abstract}
-We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian convolution. Three additional CPU batches show 7.75--7.85-fold speedup with 16 threads. Dynamic scheduling reduces elapsed time by 12.4--14.7\% relative to runtime static scheduling and narrows thread completion differences. CPU image-size comparisons now include 16 threads, with historical GPU measurements identified separately. Kernel, transfer, and repeated block experiments show that faster kernels do not consistently reduce end-to-end time. The results emphasize scheduling, timing scope, and measurement variation.
+We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian convolution. Three additional CPU batches show 7.75--7.85-fold speedup with 16 threads. Dynamic scheduling reduces elapsed time by 12.4--14.7\% relative to runtime static scheduling and narrows thread completion differences. CPU image-size comparisons include 16 threads, with historical GPU measurements identified separately. Four alternating-order transfer batches retain 100 samples per mode and scope; they do not show a consistently slower H2D transfer for Shared. Kernel, transfer, and repeated block experiments show that faster kernels do not consistently reduce end-to-end time. The results emphasize scheduling, timing scope, and measurement variation.
 \end{abstract}
 \keywords{影像卷積、高斯模糊、OpenMP、CUDA、shared memory、效能分析}
 \maketitle
@@ -102,7 +102,7 @@ We compare serial C++, OpenMP, and two CUDA implementations of direct Gaussian c
 
 我們使用 C++17 管理共同資料結構。Serial 以輸出列、輸出行、遮罩列、遮罩行四層迴圈計算，作為數值與效能基準。OpenMP 保留相同的每像素計算順序，對最外層影像列使用 \texttt{parallel for schedule(static)}。每個執行緒讀取共同輸入與權重，並寫入互不重疊的輸出列，無須鎖定或執行跨執行緒的像素加總。
 
-各列具有相同的 $Wk^2$ 次乘加工作，但列數均分不保證完成時間相同。我們保留原版 static，另外建立共用 \texttt{schedule(runtime)} 迴圈，以 \texttt{omp\_set\_schedule} 比較 static、dynamic,1、dynamic,16 與 guided，後者最小 chunk 為一列。chunk 單位皆為影像列。原版與 runtime static 的程式路徑不同，因此排程改善只在同一個 runtime 迴圈內比較\cite{ompschedule}。
+各列具有相同的 $Wk^2$ 次乘加工作，但列數均分不保證完成時間相同。我們保留原版 static，另以 \texttt{schedule(runtime)} 建立共用迴圈，比較 static、\allowbreak dynamic,1、\allowbreak dynamic,16 與 guided。guided 的最小 chunk 為一列，所有 chunk 單位皆為影像列。原版與 runtime static 的程式路徑不同，因此排程改善只在同一個 runtime 迴圈內比較\cite{ompschedule}。
 
 補測關閉動態調整並明確設定執行緒數。原版另以計時外的 team probe 檢查，runtime 版本則在每次呼叫確認實際 team。診斷版本分開執行，記錄列數及 barrier 前的完成時間，使用共同的 \texttt{steady\_clock} 起點及 \texttt{nowait}，避免隱含 barrier 掩蓋先完成者的差異。同步點停留時間包含等待與同步成本。正式效能比較使用未插入這些探針的版本。
 
@@ -156,7 +156,7 @@ CPU 與 CUDA 的主機程式均使用最佳化編譯，未明確啟用 fast-math
 本次採用逐項改變參數的實驗，而非完整交叉所有尺寸、濾波器、執行緒數與 block 形狀。影像尺寸實驗固定 $k=7$；濾波器與執行緒擴展性實驗固定 $2048\times2048$。此安排讓單一因素的趨勢容易比較，也控制整體測試時間。表~\ref{tab:matrix}列出範圍。
 
 \begin{table}[t]
- \caption{效能實驗範圍。除初始化外，每個設定量測 30 次。}
+ \caption{效能實驗範圍。一般設定各量測 30 次；H2D 重測各階段 100 次；初始化為每程序一次。}
  \label{tab:matrix}
  \small
  \begin{tabularx}{\columnwidth}{@{}lX@{}}
@@ -170,12 +170,13 @@ CPU 與 CUDA 的主機程式均使用最佳化編譯，未明確啟用 fast-math
   block 比較 & $2048^2$；$k=3,7,15,31$；兩種 CUDA、兩種形狀 \\
   block 重測 & $2048^2$；$k=7,31$；兩種 CUDA、兩種形狀、三批次 \\
   傳輸分項 & $2048^2$、$k=7$、$16\times16$；兩種 CUDA \\
+  H2D 重測 & 同上；四批交替 Basic／Shared 執行順序，各版本、各階段 100 次 \\
   CUDA 初始化 & 10 個新程序，各量測一次初始化 API \\
   \bottomrule
  \end{tabularx}
 \end{table}
 
-相較提案，實際輸入以生成影像為主，尚未加入真實影像讀取。PGM 僅供視覺檢視，不用於浮點誤差計算。早期主實驗保存摘要；傳輸分項、block 重測與 CPU 補測另保存逐次時間。CPU 補測在 2026 年 12 月 12 日完成，每組三批，第 2 批反轉順序，第 3 批調整排程順序。記憶體頻寬、occupancy 與實體 P/E 核心映射仍未直接量測。
+相較提案，實際輸入以生成影像為主，尚未加入真實影像讀取。PGM 僅供視覺檢視，不用於浮點誤差計算。早期主實驗保存摘要；傳輸分項、block 重測與 CPU 補測另保存逐次時間。CPU 補測在 2026 年 12 月 12 日完成，每組三批，第 2 批反轉順序，第 3 批調整排程順序。12 月 13 日另完成四批傳輸重測，保留原暖機與傳輸程式，交替兩種版本的執行順序。記憶體頻寬、occupancy 與實體 P/E 核心映射仍未直接量測。
 
 \subsection{計時範圍、暖機與統計}
 
@@ -189,7 +190,7 @@ CPU 與 CUDA 的主機程式均使用最佳化編譯，未明確啟用 fast-math
 
 本文的 \EtoE{} 指「預先配置緩衝區的穩態處理時間」，不包括程序啟動、CUDA 初始化、明確記憶體配置及 I/O，並非首次執行程式到取得檔案的總延遲。主機使用一般 \texttt{vector} 記憶體，未採 pinned memory、非同步傳輸或傳輸／計算重疊。H2D、kernel、D2H 與含傳輸時間是分開階段取得的樣本，其中位數不可直接相加視為同一次呼叫的分解。
 
-每組 30 次時間排序後，以線性插值計算中位數、Q1 與 Q3。單批誤差棒為 Q1--Q3，並非信賴區間；新增 CPU 圖另逐批畫點，影像比較圖則使用三批中位數的中位數及批次範圍，不合併成 90 次樣本。加速比與 OpenMP 平行效率為
+一般設定每組 30 次、傳輸重測每組各階段 100 次，排序後以線性插值計算中位數、Q1 與 Q3。單批誤差棒為 Q1--Q3，並非信賴區間；新增 CPU 圖另逐批畫點，影像比較圖則使用三批中位數的中位數及批次範圍，不合併成 90 次樣本。傳輸重測保留所有正式樣本，包含前十次，亦不合併四批。加速比與 OpenMP 平行效率為
 \begin{equation}
  S_p=\frac{T_{\rm serial}}{T_p},\qquad E_p=\frac{S_p}{p}.
 \end{equation}
@@ -207,7 +208,7 @@ GPU 分別使用 kernel 與含傳輸時間計算加速比，這兩者回答不�
 
 CPU 測試包含權重正規化、已知邊界答案、常數影像、單位濾波器及非對稱遮罩。新增的 OpenMP 矩陣含 14 種情境，對 1/2/4/8/16 個執行緒共做 70 次比較，涵蓋非方形、單列、單行、單像素及濾波器大於影像等案例。CUDA 兩種 block 均以相同數值規格測試，包含不完整 block、非對稱遮罩及 shared memory 超限拒絕。
 
-主實驗、傳輸分項及重測使用不同檔案，本文不混合樣本。原報告核對 3120 筆 block／傳輸時間與 114 個 CSV 來源。CPU 補測另含 129 組效能配置、3870 筆時間，以及 16560 筆各執行緒紀錄；腳本檢查配置完整性、實際 team／probe、每次列數加總與原始樣本分位數。排程程式另通過 336 次 runtime／診斷版本與 Serial 的小影像比對。三批次數量有限，沒有進行顯著性檢定。
+主實驗、傳輸分項及重測使用不同檔案，本文不混合樣本。原報告核對 3120 筆 block／傳輸時間與 114 個 CSV 來源。CPU 補測另含 129 組效能配置、3870 筆時間，以及 16560 筆各執行緒紀錄；腳本檢查配置完整性、實際 team／probe、每次列數加總與原始樣本分位數。傳輸重測另核對 8 組配置及 3200 筆逐次時間，其中 H2D 為 800 筆，並驗證來源快照、執行順序與輸出誤差。排程程式另通過 336 次 runtime／診斷版本與 Serial 的小影像比對。重複批次仍有限，沒有進行顯著性檢定。
 
 \section{Experimental Results（結果與分析）}
 
@@ -339,9 +340,9 @@ Shared 相對 Basic 的 kernel 加速比，在 $k=3,7,15,31$ 分別約為 1.07�
 
 對 $k=31$，Shared kernel 從 Basic 的 6.799 ms 降至 4.385 ms，含傳輸中位數卻為 15.135 ms，與 Basic 的 14.969 ms 接近。這顯示 kernel 層的改善，未必能直接轉成相同比例的主機可見改善。此結論描述本次量測現象，並不表示兩種版本在所有系統狀態下都有相同整體效能。
 
-\subsection{獨立傳輸分項實驗與初始化成本}
+\subsection{傳輸分項、H2D 重測與初始化成本}
 
-為了解計時範圍，我們另外在 $2048^2$、$k=7$、$16\times16$ 量測四個階段。表~\ref{tab:transfer}及圖~\ref{fig:transfer}使用這批新資料。Basic kernel 為 0.363 ms，Shared 為 0.223 ms；兩種版本的單向傳輸各約 1.4--1.9 ms，皆高於 kernel。含傳輸時間分別為 3.923 與 4.009 ms。這支持「在此批次的小濾波器情境中，僅看 kernel 會忽略重要主機／裝置成本」的判斷。
+為了解計時範圍，我們另外在 $2048^2$、$k=7$、$16\times16$ 量測四個階段。表~\ref{tab:transfer}保留原先各階段 30 次的資料。Basic kernel 為 0.363 ms，Shared 為 0.223 ms；兩種版本的單向傳輸各約 1.4--1.9 ms，皆高於 kernel。含傳輸時間分別為 3.923 與 4.009 ms。這支持「在此批次的小濾波器情境中，僅看 kernel 會忽略重要主機／裝置成本」的判斷。
 
 \begin{table}[t]
  \caption{獨立傳輸實驗的時間中位數（ms）。各欄分開量測，不可直接相加；本表不是影像尺寸主實驗的替代資料。}
@@ -356,14 +357,31 @@ Shared 相對 Basic 的 kernel 加速比，在 $k=3,7,15,31$ 分別約為 1.07�
  \end{tabular}
 \end{table}
 
-\begin{figure}[t]
- \centering
- \includegraphics[width=\columnwidth]{transfer_breakdown_2048_k7.png}
- \caption{獨立傳輸分項實驗。普通主機記憶體、緩衝區預先配置；四組獨立階段的中位數及 Q1--Q3。}
- \label{fig:transfer}
-\end{figure}
-
 新批次含傳輸時間比原主實驗的約 7 ms 更短。我們保留兩批結果，沒有選取較快數值取代主曲線。由於環境狀態與量測時間不同，無法單從這個差異推斷是某項程式最佳化的效果。原始環境快照也不足以完整還原背景工作、溫度與時脈的變動。
+
+原傳輸資料的 Shared H2D 中位數為 1.536 ms，Basic 為 1.412 ms；Shared 前十次也較慢。兩版本使用相同的 H2D 程式，因此我們以相同影像、卷積核及 block 重測四批。每版在新程序中沿用原暖機方式，各階段增加為 100 次；奇數批先 Basic，偶數批先 Shared，所有程序依序執行，不刪除初期或較慢樣本。
+
+\begin{table}[t]
+ \caption{四批 H2D 重測中位數（ms）。固定 $2048^2$、$k=7$、$16\times16$，各版本每批 100 次；各批分開統計。}
+ \label{tab:h2d-recheck}
+ \centering\small
+ \begin{tabular}{@{}rlrr@{}}
+  \toprule
+  批次 & 先執行版本 & Basic H2D & Shared H2D \\
+  \midrule
+  \ReportHtdRecheckRows
+  \bottomrule
+ \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.84\textwidth]{h2d_recheck_report.png}
+ \caption{四批 H2D 逐次時間。每條曲線保留完整 100 次正式樣本，兩個版本是循序量測，iteration 並非同一時刻。尖峰未固定只出現在 Shared 或前十次，不能據此確定個別系統干擾的來源。}
+ \label{fig:h2d-recheck}
+\end{figure*}
+
+表~\ref{tab:h2d-recheck}與圖~\ref{fig:h2d-recheck}顯示，Shared 的 H2D 未持續慢於 Basic：第 2、3 批時間接近，第 1、4 批則是 Shared 較短；逐次波動也未固定只發生在前十次。這不支持「Shared 的設計本身必然增加 H2D 成本」，亦不表示傳輸時間已穩定或可忽略。環境快照只能描述量測前後狀態，尚不足以分離背景負載、時脈或驅動行為等原因。四批傳輸與原 30 次資料分開保留，各分項中位數仍不可直接相加，亦不以重測替換原影像尺寸主曲線。
 
 CUDA 初始化以十個新程序量測裝置選擇及完成同步的 API 區間，即 \texttt{cudaSetDevice(0)} 與 \texttt{cudaDeviceSynchronize()}。中位數為 160.715 ms，範圍 143.539--221.956 ms。此區間不包含 OS 程序啟動、明確配置緩衝區或第一次實際卷積；不能把不同實驗的中位數直接相加當成首次應用延遲。
 
@@ -402,7 +420,7 @@ Shared 在 $k=31$ 時，$32\times8$ 的 kernel 三批均較快，中位數比約
 
 我們量測各執行緒的完成時間與列數，但沒有實際 DRAM 流量、快取命中、occupancy 或 host P/E 映射。完成時間差支持進度不平均，無法單獨證明頻寬飽和或特定核心造成瓶頸。Serial 未做完整向量化調校，也沒有與可分離高斯濾波或成熟函式庫比較；本文倍數僅相對此基準。
 
-程式、CSV、環境紀錄、圖表與來源雜湊保存在專案 repository\footnote{\url{https://github.com/jason052111/parallel-image-convolution}}。\path{scripts/prepare_report.py} 連同新增 OpenMP 分析程式核對表格、原始樣本及來源雜湊。CPU 資料選用 \path{results/openmp_study/20261212_105511_false}，保存當次原始碼快照、編譯指令、Git 狀態與環境，避免只依賴執行時尚未包含全部修改的 HEAD。各批資料分開保留。
+程式、CSV、環境紀錄、圖表與來源雜湊隨專題成果保存。分析腳本核對表格、原始樣本及來源雜湊，CPU 資料選用 12 月 12 日的三批補測，H2D 重測選用 12 月 13 日的四批資料。各批保存當次原始碼與環境快照，避免只依賴後來修改的工作目錄；不同實驗與批次分開保留。
 
 \section{Related Work（相關研究比較）}
 
@@ -440,6 +458,8 @@ Hartung 等人\cite{hartung2012}為天文影像減法實作隨位置變化的卷
 CPU／GPU 絕對時間圖已加入 OMP16，並標明新 CPU 與原 GPU 的不同時段。小影像時間接近，不作穩定優勢宣稱；原 $4096^2$ 主實驗的 Shared CUDA 含傳輸仍為相對原 Serial 的 21.15 倍。計時範圍與量測批次會實質改變比較的解讀。
 
 shared memory 在本次主要設定中縮短了 kernel，但整體時間沒有一致改善。三批 block 重測進一步顯示，$k=31$ 的 Shared 使用 $32\times8$ 時 kernel 均較快，含傳輸時間卻均未優於 $16\times16$。因此，參數選擇應對應實際資料位置與處理流程，並保留重複量測，而非僅比較單一 kernel 中位數。
+
+四批 H2D 重測未顯示 Shared 的傳輸時間持續較慢，前段變慢也未穩定重現。這說明單批傳輸差異不足以直接歸因於 Shared 設計；傳輸波動仍需保留並分批呈現，而非刪除較慢樣本來取得預期結果。
 
 後續可在固定負載與時脈條件下增加重複批次，使用 profiler 檢查記憶體流量與 occupancy，並補上真實影像、完整首次呼叫延遲及原始浮點輸出。高斯濾波可分離的演算法、較完整的 CPU 向量化與傳輸重疊也值得比較；若改變演算法，應另設共同基準，清楚分開演算法改善與平行化帶來的效果。
 
